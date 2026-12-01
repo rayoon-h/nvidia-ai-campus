@@ -2,10 +2,6 @@
 
 > 그림판으로 대충 그리면, AI가 무엇을 그렸는지 해석해서 완성도 높은 그림으로 다시 그려 줍니다.
 
-<img src="examples/result-rain-boots.png" width="360" alt="AI가 다시 그린 결과: 비 오는 날 진흙탕 위의 빨간 장화 유화">
-
-*결과 예시 — 빨간 장화와 파란 빗줄기를 그린 손그림을 유화로 변환*
-
 | 손그림 → 완성 그림 | |
 |---|---|
 | <img src="examples/artist-monalisa.jpg" alt="모나리자를 따라 그린 선화가 풍경 앞 여인 유화로 변환된 화면"> | <img src="examples/artist-ai-me.jpg" alt="AI와 나를 그린 낙서가 로봇과 사람이 악수하는 일러스트로 변환된 화면"> |
