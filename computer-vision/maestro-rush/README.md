@@ -1,5 +1,7 @@
 # MAESTRO RUSH — 웹캠 오케스트라 지휘 리듬 게임
 
+**[▶ 브라우저에서 바로 플레이 →](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/maestro-rush/web/)** (설치 없이 웹캠·마우스로)
+
 손으로 지휘하는 **오케스트라 리듬 아케이드 게임**입니다. YOLO11 Pose로 어깨·손목 위치를 읽어, 박자에 맞춰 손을 들면 현악·금관·합주·쉼을 지휘합니다.
 
 과정 예제 `POSE RUSH`(YOLO11 자세 인식)와 `NEON HIGHWAY`(Pygame 게임 루프)를 바탕으로 새로 만든 게임입니다.
@@ -83,3 +85,11 @@ python maestro_rush.py --self-test
 
 ---
 NVIDIA AI CAMPUS 과정 프로젝트입니다.
+
+## 웹 버전
+
+web/ 폴더는 같은 게임 규칙(`ScoreGame`)을 자바스크립트로 옮기고, 포즈 인식을 YOLO11 Pose 대신 브라우저용 **MediaPipe Pose Landmarker**로 바꾼 버전입니다. 어깨·손목 관절 번호와 '손이 어깨보다 일정 거리 이상 위' 판정 규칙, 2프레임 연속 확인, 악보·채점·화면 배치는 원래 코드와 같습니다. 카메라 없이 A/D/W/S 키나 화면 아래 버튼으로도 플레이할 수 있습니다.
+
+- 바로 열기: https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/maestro-rush/web/
+- 영상은 브라우저 안에서만 처리되고 저장·전송되지 않습니다.
+- 로컬에서 열려면 이 폴더에서 `python -m http.server` 실행 후 `http://localhost:8000/web/` (파일을 더블클릭하면 모듈 로딩이 막혀서 동작하지 않아요)

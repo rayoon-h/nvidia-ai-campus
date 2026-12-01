@@ -1,5 +1,7 @@
 # MOSQUITO SMASH — 웹캠 모기잡기 아케이드
 
+**[▶ 브라우저에서 바로 플레이 →](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/mosquito-smash/web/)** (설치 없이 웹캠·마우스로)
+
 > 웹캠 앞에서 손을 휘둘러 화면 속 모기를 잡는 60초 아케이드 게임
 
 ## 게임 방법
@@ -41,3 +43,11 @@ python mosquito_smash.py --self-test  # 게임 규칙 테스트
 
 ---
 NVIDIA AI CAMPUS 과정 프로젝트입니다.
+
+## 웹 버전
+
+web/ 폴더는 같은 게임 규칙(`Rules`)을 자바스크립트로 옮기고, 포즈 인식을 YOLO11 Pose 대신 브라우저용 **MediaPipe Pose Landmarker**로 바꾼 버전입니다. 손목 경로 판정(선분-점 거리), 히트박스, 쿨다운, 큰 점프 무시 규칙은 원래 코드와 같습니다. 카메라 없이 마우스·터치·키보드로도 플레이할 수 있습니다.
+
+- 바로 열기: https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/mosquito-smash/web/
+- 영상은 브라우저 안에서만 처리되고 저장·전송되지 않습니다.
+- 로컬에서 열려면 이 폴더에서 `python -m http.server` 실행 후 `http://localhost:8000/web/` (파일을 더블클릭하면 모듈 로딩이 막혀서 동작하지 않아요)

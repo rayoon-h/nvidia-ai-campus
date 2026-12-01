@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>도형 인식 — OpenCV 윤곽선 분석</title>
+  <meta name="description" content="웹캠이나 사진 속 삼각형·사각형·원·하트·별·오각형을 윤곽선으로 구분합니다.">
+  <style>
+    :root { --bg: #f6f7f9; --panel: #fff; --line: #e3e6eb; --text: #1d2530; --muted: #667085; --accent: #2563eb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; }
+    main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 40px; }
+    header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 22px; }
+    header p { margin: 0; color: var(--muted); }
+    header nav { margin-left: auto; display: flex; gap: 12px; }
+    a { color: var(--accent); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    button, .file { font: inherit; font-weight: 600; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+    button:hover, .file:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .file:focus-within, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    label.toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); margin-left: 4px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+    #drop { background: #11151c; border-radius: 14px; overflow: hidden; border: 2px dashed transparent; }
+    #drop.over { border-color: var(--accent); }
+    canvas { display: block; width: 100%; height: auto; }
+    #status { color: var(--muted); font-size: 13px; margin: 6px 2px 0; font-variant-numeric: tabular-nums; }
+    aside { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    aside h2 { font-size: 15px; margin: 0 0 8px; }
+    #shapes { list-style: none; margin: 0 0 14px; padding: 0; }
+    #shapes li { display: grid; grid-template-columns: 12px 1fr; column-gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+    #shapes li .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; grid-row: span 2; }
+    #shapes li .meta { color: var(--muted); font-size: 13px; }
+    #shapes li.empty { display: block; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    td, th { text-align: left; padding: 4px 0; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    .note { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>도형 인식</h1>
+    <p>윤곽선의 꼭짓점 수와 원형도로 도형을 구분합니다</p>
+    <nav>
+      <a href="https://github.com/rayoon-h/nvidia-ai-campus/tree/main/computer-vision/opencv-shape-detection">코드 보기</a>
+      <a href="https://rayoon-h.github.io/portfolio_1/">포트폴리오</a>
+    </nav>
+  </header>
+
+  <div class="controls">
+    <button id="camera-btn" class="primary" type="button" aria-pressed="false">카메라 켜기</button>
+    <label class="file">사진 올리기<input id="file" type="file" accept="image/*"></label>
+    <button id="sample-btn" type="button">예시 사진</button>
+    <label class="toggle"><input id="edges" type="checkbox"> Canny 엣지 보기</label>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div id="drop"><canvas id="view" width="640" height="420" aria-label="도형 인식 결과"></canvas></div>
+      <p id="status" aria-live="polite">예시 사진을 불러오는 중…</p>
+    </div>
+    <aside>
+      <h2>찾은 도형</h2>
+      <ul id="shapes"></ul>
+      <h2>판별 규칙</h2>
+      <table>
+        <tr><th>도형</th><th>꼭짓점</th><th>원형도</th></tr>
+        <tr><td>삼각형</td><td>3</td><td>—</td></tr>
+        <tr><td>사각형</td><td>4</td><td>—</td></tr>
+        <tr><td>오각형</td><td>5</td><td>0.70–0.87</td></tr>
+        <tr><td>하트</td><td>6–9</td><td>0.65–0.85</td></tr>
+        <tr><td>원</td><td>8 이상</td><td>0.85 이상</td></tr>
+        <tr><td>별</td><td>10</td><td>0.20–0.50</td></tr>
+      </table>
+      <p class="note">회색조 → 5×5 가우시안 블러 → Canny(80/160) → 바깥 윤곽선 → 면적 1000px 이상 → 다각형 근사(둘레의 2%). 원형도 = 4π·면적 / 둘레².</p>
+      <p class="note">원래 Python(OpenCV) 코드와 같은 알고리즘을 자바스크립트로 옮겨 브라우저에서 바로 돌아가요. 사진과 영상은 이 기기 밖으로 나가지 않아요.</p>
+    </aside>
+  </div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

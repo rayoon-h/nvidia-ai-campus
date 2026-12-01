@@ -5,6 +5,14 @@ NVIDIA AI CAMPUS · K-디지털 트레이닝 AI코어 엔지니어 AX과정에�
 
 포트폴리오 사이트: **[rayoon-h.github.io/portfolio_1](https://rayoon-h.github.io/portfolio_1/)** · 연락: rayoon.hyung@gmail.com
 
+## 브라우저에서 바로 해보기
+
+설치 없이 웹캠(또는 마우스·키보드)으로 바로 실행됩니다. 영상은 브라우저 밖으로 나가지 않습니다.
+
+- [MAESTRO RUSH](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/maestro-rush/web/) — 손을 들어 오케스트라 지휘
+- [MOSQUITO SMASH](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/mosquito-smash/web/) — 손목을 휘둘러 모기 잡기
+- [도형 인식](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/opencv-shape-detection/web/) — 웹캠·사진 속 도형 구분
+
 ## 프로젝트
 
 ### 🤖 AI Agent
@@ -27,11 +35,11 @@ NVIDIA AI CAMPUS · K-디지털 트레이닝 AI코어 엔지니어 AX과정에�
 ### 👁️ Computer Vision
 | 프로젝트 | 한 줄 소개 | 기술 |
 |---|---|---|
-| [MAESTRO RUSH](computer-vision/maestro-rush) | 손을 들어 오케스트라를 지휘하는 웹캠 리듬 게임 | YOLO11 Pose · Pygame |
-| [MOSQUITO SMASH](computer-vision/mosquito-smash) | 손을 휘둘러 모기를 잡는 웹캠 아케이드 | YOLO11 Pose · Pygame |
+| [MAESTRO RUSH](computer-vision/maestro-rush) · [▶ 플레이](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/maestro-rush/web/) | 손을 들어 오케스트라를 지휘하는 웹캠 리듬 게임 | YOLO11 Pose · Pygame (웹: MediaPipe) |
+| [MOSQUITO SMASH](computer-vision/mosquito-smash) · [▶ 플레이](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/mosquito-smash/web/) | 손을 휘둘러 모기를 잡는 웹캠 아케이드 | YOLO11 Pose · Pygame (웹: MediaPipe) |
 | [웹캠 가위바위보](computer-vision/rps-yolo) | 직접 촬영·라벨링한 데이터로 학습한 객체 탐지 게임 | YOLO11 Detect · CVAT |
 | [나와 닮은 포켓몬](computer-vision/pokemon-lookalike) | 웹캠 속 얼굴과 닮은 포켓몬 찾기 (1,025종, top-1 78.9%) | ResNet18 전이학습 · YuNet |
-| [OpenCV 도형 인식](computer-vision/opencv-shape-detection) | 윤곽선으로 삼각형·사각형·원 구분 | OpenCV |
+| [OpenCV 도형 인식](computer-vision/opencv-shape-detection) · [▶ 해보기](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/opencv-shape-detection/web/) | 윤곽선으로 삼각형·사각형·원·하트·별·오각형 구분 | OpenCV |
 
 ## 공통 실행 방법
 

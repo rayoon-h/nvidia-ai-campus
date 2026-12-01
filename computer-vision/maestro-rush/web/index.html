@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>MAESTRO RUSH — 웹캠 지휘 리듬 게임</title>
+  <meta name="description" content="두 손으로 오케스트라를 지휘하는 웹캠 리듬 게임. 브라우저에서 바로 플레이.">
+  <style>
+    :root { color-scheme: dark; --bg: #120c1b; --panel: #251a2c; --line: #4d3746; --text: #f4ecdc; --muted: #ae9b99; --gold: #fbc567; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; }
+    main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+    header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 12px; }
+    h1 { margin: 0; font-size: 22px; }
+    header p { margin: 0; color: var(--muted); }
+    header nav { margin-left: auto; display: flex; gap: 12px; }
+    a { color: var(--gold); }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; touch-action: manipulation; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+    button { font: inherit; font-weight: 600; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; cursor: pointer; touch-action: none; user-select: none; }
+    button:hover { border-color: var(--gold); }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    button.primary { background: var(--gold); color: #2b1b25; border-color: var(--gold); }
+    .sep { width: 1px; height: 28px; background: var(--line); margin: 0 4px; }
+    .cue-strings { color: #fbc567; } .cue-brass { color: #fa7387; } .cue-tutti { color: #6dd8e8; } .cue-rest { color: #c193f8; }
+    section.help { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    section.help div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+    section.help h2 { font-size: 15px; margin: 0 0 6px; }
+    section.help ul { margin: 0; padding-left: 18px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>MAESTRO RUSH</h1>
+    <p>두 손으로 오케스트라를 지휘하는 웹캠 리듬 게임</p>
+    <nav>
+      <a href="https://github.com/rayoon-h/nvidia-ai-campus/tree/main/computer-vision/maestro-rush">코드 보기</a>
+      <a href="https://rayoon-h.github.io/portfolio_1/">포트폴리오</a>
+    </nav>
+  </header>
+
+  <canvas id="stage" width="1280" height="720" aria-label="MAESTRO RUSH 게임 화면"></canvas>
+
+  <div class="controls">
+    <button id="start-btn" class="primary" type="button">시작 (Enter)</button>
+    <button id="camera-btn" type="button" aria-pressed="false">카메라 켜기</button>
+    <button id="pause-btn" type="button">일시정지 (P)</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button data-level="EASY" type="button">EASY</button>
+    <button data-level="CLASSIC" type="button">CLASSIC</button>
+    <button data-level="MAESTRO" type="button">MAESTRO</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button data-cue="a" class="cue-strings" type="button">A 현악</button>
+    <button data-cue="d" class="cue-brass" type="button">D 금관</button>
+    <button data-cue="w" class="cue-tutti" type="button">W 전체</button>
+    <button data-cue="s" class="cue-rest" type="button">S 쉼</button>
+  </div>
+
+  <section class="help">
+    <div>
+      <h2>플레이 방법</h2>
+      <ul>
+        <li>위 악보 줄의 지시가 <b>HIT</b> 선에 닿을 때 동작을 맞추세요.</li>
+        <li><span class="cue-strings">왼손 위</span> 현악 · <span class="cue-brass">오른손 위</span> 금관 · <span class="cue-tutti">두 손 위</span> 전체 · <span class="cue-rest">두 손 아래</span> 쉼</li>
+        <li>박자에 맞춰 동작을 <b>바꾸면</b> PERFECT, 미리 들고 있으면 GOOD.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>카메라 · 키보드</h2>
+      <ul>
+        <li>'카메라 켜기'를 누르고 어깨와 손목이 모두 보이게 서 주세요.</li>
+        <li>카메라 없이도 A / D / W / S 키나 아래 버튼으로 플레이할 수 있어요.</li>
+        <li>영상은 브라우저 안에서만 처리되고 저장·전송되지 않아요. 최고 점수만 이 브라우저에 저장됩니다.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>원래 버전과 다른 점</h2>
+      <ul>
+        <li>원래 버전: Python + YOLO11 Pose + pygame (로컬 실행)</li>
+        <li>웹 버전: 같은 게임 규칙을 자바스크립트로 옮기고, 포즈 인식은 MediaPipe Pose로 바꿨어요.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

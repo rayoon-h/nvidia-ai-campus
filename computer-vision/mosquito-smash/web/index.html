@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>MOSQUITO SMASH — 웹캠 모기잡기 게임</title>
+  <meta name="description" content="손목을 휘둘러 모기를 잡는 웹캠 아케이드 게임. 브라우저에서 바로 플레이.">
+  <style>
+    :root { color-scheme: dark; --bg: #09101f; --panel: #1a233a; --line: #36486a; --text: #f3faff; --muted: #94a9bf; --gold: #41efe1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; }
+    main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+    header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 12px; }
+    h1 { margin: 0; font-size: 22px; }
+    header p { margin: 0; color: var(--muted); }
+    header nav { margin-left: auto; display: flex; gap: 12px; }
+    a { color: var(--gold); }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; touch-action: manipulation; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+    button { font: inherit; font-weight: 600; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; cursor: pointer; touch-action: none; user-select: none; }
+    button:hover { border-color: var(--gold); }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    button.primary { background: var(--gold); color: #09101f; border-color: var(--gold); }
+    .sep { width: 1px; height: 28px; background: var(--line); margin: 0 4px; }
+    section.help { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    section.help div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+    section.help h2 { font-size: 15px; margin: 0 0 6px; }
+    section.help ul { margin: 0; padding-left: 18px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>MOSQUITO SMASH</h1>
+    <p>손목을 휘둘러 모기를 잡는 60초 웹캠 아케이드</p>
+    <nav>
+      <a href="https://github.com/rayoon-h/nvidia-ai-campus/tree/main/computer-vision/mosquito-smash">코드 보기</a>
+      <a href="https://rayoon-h.github.io/portfolio_1/">포트폴리오</a>
+    </nav>
+  </header>
+
+  <canvas id="stage" width="1280" height="720" aria-label="MOSQUITO SMASH 게임 화면" style="touch-action: none"></canvas>
+
+  <div class="controls">
+    <button id="start-btn" class="primary" type="button">시작 (Space)</button>
+    <button id="camera-btn" type="button" aria-pressed="false">카메라 켜기</button>
+    <button id="pause-btn" type="button">일시정지 (P)</button>
+  </div>
+
+  <section class="help">
+    <div>
+      <h2>플레이 방법</h2>
+      <ul>
+        <li>60초 동안 모기가 도망가기 전에 잡으세요. 6마리를 놓치면 끝나요.</li>
+        <li>노란 모기는 점수가 크고, 분홍 모기는 빨라요. 연속으로 잡으면 콤보 보너스.</li>
+        <li>손목을 모기 위로 <b>휘두르면</b> 지나간 경로에 걸린 모기도 잡혀요.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>카메라 · 마우스</h2>
+      <ul>
+        <li>'카메라 켜기'를 누르고 손목이 화면에 보이게 서 주세요.</li>
+        <li>카메라 없이도 클릭·드래그(터치), 또는 WASD로 조준하고 Space로 잡을 수 있어요.</li>
+        <li>영상은 브라우저 안에서만 처리되고 저장·전송되지 않아요. 최고 점수만 이 브라우저에 저장됩니다.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>원래 버전과 다른 점</h2>
+      <ul>
+        <li>원래 버전: Python + YOLO11 Pose + pygame (로컬 실행)</li>
+        <li>웹 버전: 같은 게임 규칙을 자바스크립트로 옮기고, 포즈 인식은 MediaPipe Pose로 바꿨어요.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
