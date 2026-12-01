@@ -1,0 +1,6 @@
+torch
+torchvision
+opencv-python>=4.8
+numpy
+truststore
+certifi

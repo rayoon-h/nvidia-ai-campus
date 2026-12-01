@@ -1,0 +1,12 @@
+# CVAT에서 YOLO 형식으로 내보낸 데이터셋 설정 예시
+# data/data.yaml 로 복사해서 쓰세요.
+# 클래스 번호 순서는 CVAT 프로젝트의 라벨 순서와 같아야 합니다.
+path: ./dataset
+train: images/train
+val: images/val
+# test: images/test   # test 세트를 따로 만들었다면 사용
+
+names:
+  0: rock
+  1: sci
+  2: paper
