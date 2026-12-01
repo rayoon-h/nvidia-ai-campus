@@ -28,6 +28,24 @@ SKY = '#f4f8ff'
 START_SCORE = 35  # 초기 기분 풀림 지수
 MODEL = 'gpt-4o-mini'
 
+
+def parse_reply(text):
+    """모델 응답에서 {"dialogue": ...}를 꺼냅니다.
+    코드블록(```json)으로 감싸거나 앞뒤에 말을 붙여도 처리하고, JSON이 아니면 문장 그대로 씁니다."""
+    text = text.strip()
+    start, end = text.find('{'), text.rfind('}')
+    if start != -1 and end > start:
+        try:
+            data = json.loads(text[start:end + 1])
+            if isinstance(data, dict) and data.get('dialogue'):
+                return data
+        except json.JSONDecodeError:
+            pass
+    cleaned = text.strip('`').removeprefix('json').strip()
+    if not cleaned:
+        raise ValueError('빈 응답을 받았습니다.')
+    return {'dialogue': cleaned}
+
 class Game:
     def __init__(self, root):
         self.root = root
@@ -314,7 +332,7 @@ class Game:
                         if event.type == 'response.output_text.delta':
                             chunks.append(event.delta)
                     response = stream.get_final_response()
-                data = json.loads(''.join(chunks))
+                data = parse_reply(''.join(chunks))
                 self.q.put(('reply', data, response.id, opening))
             except Exception as exc:
                 self.q.put(('error', str(exc), None, opening))
