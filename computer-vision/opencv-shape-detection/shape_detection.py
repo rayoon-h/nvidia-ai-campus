@@ -1,6 +1,6 @@
 """OpenCV 실시간 도형 인식
 
-웹캠 영상에서 윤곽선을 찾아 삼각형 · 사각형 · 원을 구분해 표시합니다. (Q: 종료)
+웹캠 영상에서 윤곽선을 찾아 삼각형 · 사각형 · 원 · 하트 · 별 · 오각형을 구분해 표시합니다. (Q: 종료)
 
 처리 순서:
     회색조 → 5x5 가우시안 블러 → Canny 엣지 → 바깥 윤곽선 → 면적 필터 → 도형 판별
@@ -25,12 +25,19 @@ def classify_shape(contour):
     vertices = len(cv2.approxPolyDP(contour, 0.02 * perimeter, True))
     circularity = 4 * np.pi * area / (perimeter ** 2)
 
+    # 꼭짓점 수 + 원형도 조합으로 판별 (순서가 중요: 원을 하트보다 먼저 확인)
     if vertices == 3:
         return "Triangle"
     if vertices == 4:
         return "Quadrilateral"
     if vertices >= 8 and circularity >= CIRCULARITY_MIN:
         return "Circle"
+    if 6 <= vertices <= 9 and 0.65 <= circularity < CIRCULARITY_MIN:
+        return "Heart"        # 둥글지만 위쪽이 파여 원형도가 원보다 낮음
+    if vertices == 10 and 0.2 <= circularity <= 0.5:
+        return "Star"         # 꼭짓점 10개(바깥 5 + 안쪽 5), 뾰족해서 원형도가 낮음
+    if vertices == 5 and 0.7 <= circularity <= 0.87:
+        return "Pentagon"
     return "Unknown"
 
 
@@ -48,7 +55,7 @@ def detect(frame):
         x, y, _, _ = cv2.boundingRect(contour)
         cv2.drawContours(result, [contour], -1, (0, 255, 0), 2)
         cv2.putText(result, label, (x, max(20, y - 10)), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55, (0, 120, 0), 2, cv2.LINE_AA)
+                    0.6, (255, 0, 0), 2, cv2.LINE_AA)
     return result, edges
 
 
