@@ -2,13 +2,21 @@
 
 > 영수증 사진을 넣으면 AI가 상호명·날짜·품목·금액을 읽어 표로 정리하고, 사람이 검수한 뒤 회사에 낼 PDF·Excel로 내보내는 데스크톱 프로그램
 
-- **기간:** 2026.12
+- **과정 실습에서 출발해 개인이 완성한 프로젝트** · 2026.12
 - **기술:** Python · wxPython · OpenAI Vision + Structured Outputs · OpenCV · ReportLab · openpyxl · pytest
 - **개발 방식:** 명세(`SPEC.md`)와 작업 규칙(`CLAUDE.md`)을 먼저 쓰고, AI 코딩 에이전트(Claude Code)에게 단계별로 구현을 맡겨 검수하며 완성
 
-<img src="samples/영수증1.jpg" width="300" alt="식당 영수증 사진 (카드번호·승인번호 등은 가림)"> <img src="samples/영수증2.jpg" width="260" alt="식당 영수증 사진 (카드번호·전화번호 등은 가림)">
+![영수증 OCR 메인 화면: 왼쪽 목록, 가운데 원본, 오른쪽 추출 결과. 사업자번호 한 자리를 못 읽어 경고색으로 표시](screenshots/review-warning.jpg)
 
-*입력 예시: 손에 든 채 찍은 식당 영수증 (개인·결제 정보는 공개용으로 가림)*
+*검토 화면 — 이 영수증은 품명과 숫자가 한 줄씩 어긋나게 인쇄됐는데(품명 다음 줄에 단가·수량·금액), 10개 품목을 바르게 짝지어 품목 합계 235,000원이 합계와 일치합니다. 사업자번호는 한 자리를 확신하지 못해 `?`로 남기고 경고색으로 표시했습니다.*
+
+![두 번째 영수증의 추출 결과. 세트 메뉴 하위 항목(t->)까지 품목으로 정리](screenshots/review-ok.jpg)
+
+*세트 메뉴의 하위 항목(`t->`)과 0원 품목까지 그대로 읽어 품목 합계 145,200원이 합계와 일치*
+
+<img src="samples/영수증1.jpg" width="240" alt="식당 영수증 사진 (카드번호·승인번호 등은 가림)"> <img src="samples/영수증2.jpg" width="200" alt="식당 영수증 사진 (카드번호·전화번호 등은 가림)">
+
+*입력 예시: 손에 든 채 찍은 식당 영수증 (화면과 사진 모두 개인·결제 정보와 와이파이 비밀번호는 공개용으로 가림)*
 
 ## 해결하려는 문제
 
@@ -93,6 +101,7 @@ receipt-ocr/
 │   ├── models.py, logic.py # Receipt·LineItem 모델, 검수 규칙
 │   ├── exporter.py, export_dialog.py  # PDF / Excel 내보내기
 │   └── naver.py, review.py, review_dialog.py  # (선택) 네이버 장소 검색 · 리뷰 초안
+├── screenshots/            # 실행 화면 (개인 정보 가림)
 ├── tests/                  # pytest 35개 (외부 API는 mock)
 ├── wireframe/              # 화면 설계 (wxPython으로 구현 가능한 범위로 제한)
 ├── samples/                # 예시 영수증 (개인·결제 정보 가림)
