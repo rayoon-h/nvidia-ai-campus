@@ -1,0 +1,7 @@
+wxPython
+openai
+openpyxl
+reportlab
+Pillow
+pytest
+opencv-python-headless

@@ -19,6 +19,7 @@ NVIDIA AI CAMPUS · K-디지털 트레이닝 AI코어 엔지니어 AX과정에�
 | 프로젝트 | 한 줄 소개 | 기술 |
 |---|---|---|
 | [VibeCast](ai-agent/vibecast) | 5개 AI 에이전트가 트렌드 탐색부터 흥행 분석·촬영 대본·리스크 진단까지 협업하는 크리에이터 기획 서비스 (팀장) | LangGraph · FastAPI · VLM · Next.js |
+| [영수증 OCR](ai-agent/receipt-ocr) | 영수증 사진을 AI가 읽어 구조화하고, 사람이 검수한 뒤 회사 제출용 PDF·Excel로 내보내는 데스크톱 앱 | OpenAI Vision · Structured Outputs · OpenCV · wxPython |
 
 ### 💬 LLM
 | 프로젝트 | 한 줄 소개 | 기술 |

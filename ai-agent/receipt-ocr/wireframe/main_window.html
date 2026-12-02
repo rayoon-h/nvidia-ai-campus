@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>영수증 OCR - 메인 화면 와이어프레임</title>
+<style>
+/* wxPython 범위 내 원칙: 직사각형, 1px 테두리, 단색, 시스템 폰트, 그림자/둥근 모서리/그라데이션 없음 */
+:root{
+  --win:#E9ECEF;      /* 창 바탕 (wx.Panel) */
+  --pane:#F8F9FA;     /* 입력/목록 영역 */
+  --line:#B8C0C8;     /* 1px 경계 */
+  --ink:#1B2433;      /* 본문 */
+  --sub:#5C6775;      /* 보조 글씨 */
+  --paper:#FFFFFF;    /* 영수증 용지 */
+  --accent:#1F4FD8;   /* 선택/주요 버튼 */
+  --c-store:#1F4FD8; --c-date:#0E8F6B; --c-item:#C77700; --c-total:#C2255C; /* 필드↔영수증 위치 연결색 */
+  --warn:#B42318;
+}
+*{box-sizing:border-box;margin:0}
+body{background:#cfd5db;font:13px/1.45 "Malgun Gothic","맑은 고딕",sans-serif;color:var(--ink);padding:24px}
+.note{max-width:1280px;margin:0 auto 10px;color:var(--sub);font-size:12px}
+.win{max-width:1280px;margin:0 auto;background:var(--win);border:1px solid #7d8791;display:grid;grid-template-rows:auto auto 1fr auto auto;height:760px}
+.title{background:var(--ink);color:#fff;padding:5px 10px;display:flex;justify-content:space-between}
+.menu{display:flex;gap:0;border-bottom:1px solid var(--line)}
+.menu span{padding:4px 12px}
+.tool{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);align-items:center}
+.btn{border:1px solid var(--line);background:var(--pane);padding:4px 12px;white-space:nowrap}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.btn[disabled]{color:#9aa3ad}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.tool .grow{flex:1}
+.main-area{display:grid;grid-template-columns:230px 1fr 400px;min-height:0}
+.pane{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.pane:last-child{border-right:0}
+.ph{padding:5px 8px;font-weight:700;border-bottom:1px solid var(--line);background:var(--win);display:flex;justify-content:space-between}
+.ph small{font-weight:400;color:var(--sub)}
+.tag{position:absolute;right:4px;top:4px;font:10px Consolas,monospace;color:var(--sub);background:#fff8c5;border:1px solid #d9c84a;padding:0 4px}
+.rel{position:relative}
+/* 왼쪽: 영수증 목록 (wx.ListCtrl 아이콘+텍스트) */
+.list{flex:1;background:var(--pane);overflow:hidden}
+.row{display:grid;grid-template-columns:34px 1fr auto;gap:8px;padding:6px 8px;border-bottom:1px solid #dde2e6;align-items:center}
+.row.sel{background:var(--accent);color:#fff}
+.row.sel .s{color:#dbe4ff}
+.thumb{width:34px;height:44px;border:1px solid var(--line);background:#fff}
+.row.sel .thumb{border-color:#fff}
+.s{color:var(--sub);font-size:12px}
+.dot{font-size:11px;padding:0 5px;border:1px solid currentColor}
+.dot.ok{color:var(--c-date)} .dot.chk{color:var(--warn)}
+.row.sel .dot{color:#fff}
+.drop{margin:8px;border:1px dashed var(--sub);padding:12px 6px;text-align:center;color:var(--sub);font-size:12px}
+/* 가운데: 영수증 뷰어 (wx.ScrolledWindow + wx.PaintDC) */
+.viewer{flex:1;background:#8e98a3;display:flex;justify-content:center;align-items:flex-start;padding:18px;overflow:hidden;position:relative}
+.receipt{width:300px;background:var(--paper);border:1px solid #6d7782;padding:16px 16px 22px;font:12px/1.65 Consolas,"Malgun Gothic",monospace;position:relative}
+.receipt .c{text-align:center}
+.receipt hr{border:0;border-top:1px dashed #9aa3ad;margin:6px 0}
+.rl{display:flex;justify-content:space-between}
+.box{outline:2px solid;outline-offset:1px}
+.b-store{outline-color:var(--c-store)} .b-date{outline-color:var(--c-date)} .b-item{outline-color:var(--c-item)} .b-total{outline-color:var(--c-total)}
+.vbar{border-top:1px solid var(--line);padding:5px 8px;display:flex;gap:6px;align-items:center;background:var(--win)}
+.vbar .grow{flex:1}
+/* 오른쪽: 추출 결과 (wx.FlexGridSizer + wx.ListCtrl) */
+.form{padding:10px;background:var(--pane);overflow:hidden;flex:1;display:flex;flex-direction:column;gap:8px}
+.f{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:6px}
+.f label{color:var(--sub);border-left:4px solid var(--k);padding-left:6px}
+.in{border:1px solid var(--line);background:#fff;padding:3px 6px;min-height:25px}
+.in.w{border-color:var(--warn);background:#FFF4F2}
+.hint{grid-column:2;color:var(--warn);font-size:11px;margin-top:-4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tbl{border:1px solid var(--line);background:#fff;flex:1;min-height:0}
+.tbl .h,.tbl .r{display:grid;grid-template-columns:1fr 36px 62px 70px}
+.tbl .h{background:var(--win);font-weight:700;border-bottom:1px solid var(--line)}
+.tbl .h span,.tbl .r span{padding:3px 6px;border-right:1px solid #e1e5e9}
+.tbl .r{border-bottom:1px solid #eef0f2}
+.n{text-align:right}
+.tot{border-top:2px solid var(--ink);padding-top:6px}
+.tot .f label{border-color:var(--c-total)}
+.tot .big{font-size:18px;font-weight:700;text-align:right}
+.note-wx{background:#fff8c5;border:1px solid #d9c84a;padding:6px 8px;font-size:11px;color:#5b5200}
+/* 하단 */
+.act{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line);align-items:center}
+.act .grow{flex:1;color:var(--sub)}
+.status{display:grid;grid-template-columns:1fr 160px 140px;border-top:1px solid var(--line);font-size:12px;color:var(--sub)}
+.status span{padding:2px 8px;border-left:1px solid var(--line)} .status span:first-child{border-left:0}
+.legend{max-width:1280px;margin:12px auto 0;display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<p class="note">영수증 OCR · 메인 화면 와이어프레임 v0.1 — 노란 라벨은 대응하는 wxPython 위젯 (구현 가능한 범위만 사용)</p>
+
+<div class="win">
+  <div class="title"><span>영수증 OCR — 2026-11 출장비.rcp</span><span>—  ☐  ✕</span></div>
+  <div class="menu"><span>파일(F)</span><span>편집(E)</span><span>보기(V)</span><span>도구(T)</span><span>도움말(H)</span></div>
+
+  <div>
+  <div class="tool">
+    <span class="btn">이미지 추가</span><span class="btn">폴더 추가</span>
+    <span class="sep"></span>
+    <span class="btn main">텍스트 인식 실행</span><span class="btn">전체 인식</span>
+    <span class="grow"></span>
+    <span class="s">인식 엔진</span><span class="in" style="padding:3px 22px 3px 8px">OpenAI Vision ▾</span>
+    <span class="btn">설정</span>
+  </div>
+
+  <div class="main-area" style="height:620px">
+    <!-- 왼쪽 -->
+    <section class="pane rel">
+      <div class="ph">영수증 <small>5장</small></div>
+      <span class="tag">wx.ListCtrl (LC_REPORT)</span>
+      <div class="list">
+        <div class="row sel"><div class="thumb"></div><div>스타벅스 강남R점<div class="s">2026-11-18</div></div><span class="dot">확인</span></div>
+        <div class="row"><div class="thumb"></div><div>한솥도시락 역삼점<div class="s">2026-11-18</div></div><span class="dot chk ">검토</span></div>
+        <div class="row"><div class="thumb"></div><div>코레일 KTX<div class="s">2026-11-19</div></div><span class="dot ok">완료</span></div>
+        <div class="row"><div class="thumb"></div><div>GS25 부산역점<div class="s">2026-11-19</div></div><span class="dot ok">완료</span></div>
+        <div class="row"><div class="thumb"></div><div>(인식 전)<div class="s">IMG_2043.jpg</div></div><span class="dot s">대기</span></div>
+      </div>
+      <div class="drop">이미지 파일을 여기에 끌어다 놓으세요<br><span style="font:10px Consolas">wx.FileDropTarget</span></div>
+    </section>
+
+    <!-- 가운데 -->
+    <section class="pane rel">
+      <div class="ph">원본 영수증 <small>IMG_2037.jpg · 1080×1620</small></div>
+      <span class="tag">wx.ScrolledWindow + wx.PaintDC</span>
+      <div class="viewer">
+        <div class="receipt">
+          <div class="c box b-store" style="margin:0 24px"><b>스타벅스 강남R점</b></div>
+          <div class="c" style="font-size:11px">서울 강남구 테헤란로 152<br>사업자 211-86-50036</div>
+          <hr>
+          <div class="box b-date">2026-11-18 &nbsp; 09:42:17</div>
+          <hr>
+          <div class="box b-item" style="padding:2px 0">
+            <div class="rl"><span>아메리카노 T</span><span>1 &nbsp; 4,700</span></div>
+            <div class="rl"><span>카페라떼 T</span><span>2 &nbsp; 11,000</span></div>
+            <div class="rl"><span>치즈케이크</span><span>1 &nbsp; 6,500</span></div>
+          </div>
+          <hr>
+          <div class="rl"><span>부가세</span><span>2,018</span></div>
+          <div class="rl box b-total"><b>합계</b><b>22,200</b></div>
+          <div class="rl"><span>신용카드</span><span>****-3481</span></div>
+          <hr>
+          <div class="c" style="font-size:11px;color:#6d7782">감사합니다</div>
+        </div>
+      </div>
+      <div class="vbar">
+        <span class="btn">－</span><span class="in" style="padding:1px 10px">100%</span><span class="btn">＋</span>
+        <span class="btn">창에 맞춤</span><span class="btn">⟲ 회전</span>
+        <span class="grow"></span>
+        <span class="s"><label><input type="checkbox" checked> 인식 위치 표시</label></span>
+      </div>
+    </section>
+
+    <!-- 오른쪽 -->
+    <section class="pane rel">
+      <div class="ph">추출 결과 <small>수정하면 자동 저장</small></div>
+      <span class="tag">wx.FlexGridSizer · wx.TextCtrl</span>
+      <div class="form">
+        <div class="f" style="--k:var(--c-store)"><label>상호명</label><div class="in">스타벅스 강남R점</div></div>
+        <div class="two">
+          <div class="f" style="--k:var(--c-date);grid-template-columns:78px 1fr"><label>날짜</label><div class="in">2026-11-18</div></div>
+          <div class="f" style="--k:var(--c-date);grid-template-columns:50px 1fr"><label>결제</label><div class="in">카드 ▾</div></div>
+        </div>
+        <div class="f" style="--k:var(--c-item)"><label>사업자번호</label><div class="in w">211-86-5003?</div><div class="hint">숫자 1자리를 읽지 못했어요. 영수증에서 확인해 주세요.</div></div>
+
+        <div class="s" style="margin-top:2px">품목 <span style="color:var(--c-item)">■</span></div>
+        <div class="tbl rel">
+          <span class="tag" style="top:-14px">wx.ListCtrl + 편집</span>
+          <div class="h"><span>품명</span><span class="n">수량</span><span class="n">단가</span><span class="n">금액</span></div>
+          <div class="r"><span>아메리카노 T</span><span class="n">1</span><span class="n">4,700</span><span class="n">4,700</span></div>
+          <div class="r"><span>카페라떼 T</span><span class="n">2</span><span class="n">5,500</span><span class="n">11,000</span></div>
+          <div class="r"><span>치즈케이크</span><span class="n">1</span><span class="n">6,500</span><span class="n">6,500</span></div>
+        </div>
+        <div style="display:flex;gap:6px"><span class="btn">행 추가</span><span class="btn">행 삭제</span></div>
+
+        <div class="tot">
+          <div class="f" style="--k:var(--c-total);margin-bottom:4px"><label>부가세</label><div class="in n">2,018</div></div>
+          <div class="f" style="--k:var(--c-total)"><label>합계</label><div class="in big">22,200원</div></div>
+          <div class="s" style="text-align:right;margin-top:3px">품목 합계와 일치함</div>
+        </div>
+      </div>
+    </section>
+  </div>
+  </div>
+
+  <div class="act">
+    <span class="grow">확인 완료 3 · 검토 필요 1 · 대기 1</span>
+    <span class="btn">이전</span><span class="btn">다음 영수증</span>
+    <span class="sep"></span>
+    <span class="btn">제출용 PDF 미리보기</span><span class="btn main">PDF로 내보내기</span>
+  </div>
+  <div class="status"><span>준비됨</span><span>인식 완료 4/5</span><span>합계 총 187,600원</span></div>
+</div>
+
+<div class="legend">
+  <span><i style="background:var(--c-store)"></i>상호명</span>
+  <span><i style="background:var(--c-date)"></i>날짜·결제</span>
+  <span><i style="background:var(--c-item)"></i>품목</span>
+  <span><i style="background:var(--c-total)"></i>금액</span>
+  <span>오른쪽 필드의 색 막대 = 가운데 영수증에서 해당 값을 읽은 위치</span>
+</div>
+</body>
+</html>
