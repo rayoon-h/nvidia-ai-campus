@@ -32,11 +32,15 @@ const server = http.createServer((req, res) => {
 });
 
 let port = Number(process.env.PORT) || NET.PORT;
-const room = new Room(() => ({ addrs: lanAddresses(), port }));
+// 인터넷 호스팅(Render 등)에 올렸을 때: 'localhost 로 들어온 사람'이 없으므로 먼저 들어온 사람이 방장이 된다
+const PUBLIC = !!process.env.RENDER || process.env.PUBLIC_HOST === '1';
+const room = new Room(() => ({ addrs: PUBLIC ? [] : lanAddresses(), port, pub: PUBLIC }));
 attach(server, (sock, req) => {
   const ip = req.socket.remoteAddress || '';
   const local = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
-  room.connect(sock, local);
+  room.connect(sock, local || PUBLIC);
+  // 프록시가 조용한 연결을 끊지 않도록 가끔 신호를 보낸다
+  const ping = setInterval(() => { if (sock.open) sock.frame(9, Buffer.alloc(0)); else clearInterval(ping); }, 25000);
 });
 
 let tries = 0;
@@ -46,6 +50,7 @@ server.on('error', (e) => {
 });
 server.on('listening', () => {
   const addrs = lanAddresses();
+  if (PUBLIC) { console.log(`인터넷 호스팅 모드로 시작했습니다. 포트 ${port}. 먼저 들어온 사람이 방장입니다.`); return; }
   console.log('');
   console.log('  폭탄 돌리기: 금요일 5시 59분');
   console.log('  ─────────────────────────────────────────');

@@ -140,8 +140,8 @@ export class Room {
     this.broadcast({ m: 'chat', id: c.seat, zone, name: c.name, text, taunt });
   }
   sendLobby() {
-    const { addrs, port } = this.info();
-    const base = { m: 'lobby', cfg: this.cfg, seats: this.seatsView(), hostName: this.hostName, canStart: this.canStart(), addrs, port, phase: this.phase };
+    const { addrs, port, pub } = this.info();
+    const base = { m: 'lobby', pub: !!pub, cfg: this.cfg, seats: this.seatsView(), hostName: this.hostName, canStart: this.canStart(), addrs, port, phase: this.phase };
     for (const c of this.clients) if (c.joined) this.send(c, { ...base, seat: c.seat, host: c.host });
   }
   resync() { for (const c of this.clients) if (c.joined) c.seat = this.findSeat(c.cid); }

@@ -57,7 +57,7 @@ async function connectLocal() {
 function send(obj) { if (G.ws && G.ws.readyState === 1) G.ws.send(JSON.stringify(obj)); }
 function connect() {
   if (LOCAL) { connectLocal(); return; }
-  const ws = new WebSocket(`ws://${location.host}`);
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
   G.ws = ws;
   ws.onopen = () => { G.online = true; toast.classList.remove('on'); send({ m: 'who', cid }); };
   ws.onmessage = (e) => { let msg; try { msg = JSON.parse(e.data); } catch { return; } onMsg(msg); };
@@ -127,7 +127,7 @@ function showTitle() {
     <div class="clock" id="tclockbox"><span class="clock-day">금요일</span><span class="clock-time" id="tclock">5:57</span></div>
     <p>부장님이 던진 업무 폭탄.<br><b class="yel">받는 사람이 야근이다.</b> 그러니까, 넘겨.</p>
     <div class="joinbox">
-      <div class="sub" style="font-size:14px;font-weight:700">${LOCAL ? '웹 체험판 · 혼자서 봇과 대전합니다 · 닉네임 (최대 8자)' : hostMode ? '이 PC가 방장입니다 · 닉네임 (최대 8자)' : G.hostName ? `${esc(G.hostName)}의 방에 참가합니다 · 닉네임 (최대 8자)` : '아직 방이 열리지 않았습니다 · 닉네임 (최대 8자)'}</div>
+      <div class="sub" style="font-size:14px;font-weight:700">${LOCAL ? '웹 체험판 · 혼자서 봇과 대전합니다 · 닉네임 (최대 8자)' : hostMode ? (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? '이 PC가 방장입니다' : '먼저 들어온 사람이 방장입니다') + ' · 닉네임 (최대 8자)' : G.hostName ? `${esc(G.hostName)}의 방에 참가합니다 · 닉네임 (최대 8자)` : '아직 방이 열리지 않았습니다 · 닉네임 (최대 8자)'}</div>
       <div class="row"><input type="text" id="nick" maxlength="8" value="${esc(G.name)}" placeholder="닉네임" autocomplete="off">
       <button class="btn" data-act="join" style="font-size:28px;min-height:58px;flex:none">${LOCAL ? '혼자 시작하기' : hostMode ? '방 만들기' : '참가하기'}</button></div>
       <div class="row"><button class="btn ghost small" data-act="howto">게임 방법</button><button class="btn ghost small" data-act="story">인트로 보기</button><span class="sub" style="font-size:13px">${LOCAL ? '친구들과 같이 하려면 GitHub에서 내려받아 실행하세요' : esc(location.host)}</span></div>
@@ -194,7 +194,7 @@ function showLobby() {
     if (cc) return `<div class="seat c" style="box-shadow:0 5px 0 ${C.players[i]}"><div class="row" style="gap:6px;min-width:0">${badge(i, bs)}<span class="nm">${esc(s.name)}</span><span class="grow"></span>${kick}</div><div class="grow"></div><div class="row" style="gap:5px">${tags}${foot}</div></div>`;
     return `<div class="seat" style="box-shadow:0 6px 0 ${C.players[i]}"><div class="row" style="gap:6px">${badge(i)}${tags}<span class="grow"></span>${kick}</div><div class="row" style="gap:6px;min-width:0">${workerFig(i, 40)}<span class="nm">${esc(s.name)}</span></div><div class="grow"></div><div class="row" style="gap:6px">${foot}</div></div>`;
   }).join('');
-  const addr = L.addrs.length ? L.addrs.map((a) => `${a}:${L.port}`) : [`localhost:${L.port}`];
+  const addr = L.pub ? [location.host] : L.addrs.length ? L.addrs.map((a) => `${a}:${L.port}`) : [`localhost:${L.port}`];
   const dis = G.host ? '' : 'disabled';
   const seg = (act, opts, cur) => opts.map(([v, label, off]) => `<button class="seg ${v === cur ? 'on' : ''}" data-act="${act}" data-v="${v}" ${dis || (off ? 'disabled' : '')}>${label}</button>`).join('');
   const mySeat = L.seats[G.seat];
@@ -206,8 +206,8 @@ function showLobby() {
       : `<div style="font-size:15px">자리가 가득 찼습니다. <span class="sub">관전합니다.</span></div><button class="btn ghost small" data-act="leave">나가기</button>`;
   ui.innerHTML = `<div class="head"><h1 class="big">출근부 <span class="sub" style="font-size:20px">대기실</span></h1><div class="sub" style="font-size:16px;font-weight:700">${esc(L.hostName)}의 방 · ${n}P 대전 · 사람 ${humans}명 입장</div></div>
     <div class="abs col" style="left:48px;top:104px;width:372px;gap:16px">
-      ${LOCAL ? `<div class="card col" style="gap:10px"><div class="sub" style="font-size:15px;font-weight:700">웹 체험판</div><div class="addr" style="font-size:26px">혼자서 봇과 대전</div><div class="sub" style="font-size:14px;line-height:1.6">같은 와이파이의 친구들과 같이 하려면 GitHub에서 내려받아 <b>node server/index.js</b> 로 실행하세요.</div></div>` : `<div class="card col" style="gap:12px"><div class="sub" style="font-size:15px;font-weight:700">같은 와이파이에서 이 주소로 들어오세요</div>${addr.map((a) => `<div class="addr">${esc(a)}</div>`).join('')}
-        <div class="row"><button class="btn small" data-act="copy" data-v="http://${esc(addr[0])}">주소 복사</button><span class="sub" style="font-size:13px">브라우저 주소창에 입력</span></div></div>`}
+      ${LOCAL ? `<div class="card col" style="gap:10px"><div class="sub" style="font-size:15px;font-weight:700">웹 체험판</div><div class="addr" style="font-size:26px">혼자서 봇과 대전</div><div class="sub" style="font-size:14px;line-height:1.6">같은 와이파이의 친구들과 같이 하려면 GitHub에서 내려받아 <b>node server/index.js</b> 로 실행하세요.</div></div>` : `<div class="card col" style="gap:12px"><div class="sub" style="font-size:15px;font-weight:700">${L.pub ? '친구에게 이 주소를 보내세요' : '같은 와이파이에서 이 주소로 들어오세요'}</div>${addr.map((a) => `<div class="addr" style="${a.length > 20 ? 'font-size:20px' : ''}">${esc(a)}</div>`).join('')}
+        <div class="row"><button class="btn small" data-act="copy" data-v="${L.pub ? esc(location.origin) : 'http://' + esc(addr[0])}">주소 복사</button><span class="sub" style="font-size:13px">브라우저 주소창에 입력</span></div></div>`}
     </div>
     <div class="seats" style="grid-template-columns:repeat(${cols},minmax(0,1fr));grid-auto-rows:${n <= 4 ? 168 : 92}px">${seats}</div>
     <div class="abs card col" style="left:452px;top:${n <= 4 ? 298 : 314}px;width:780px;padding:${n <= 4 ? 18 : 12}px 22px;gap:${n <= 4 ? 10 : 6}px">

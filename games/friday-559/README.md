@@ -18,6 +18,22 @@
 
 기술: Node.js(외부 패키지 없이 WebSocket 직접 구현) · HTML5 Canvas · Web Audio · 순수 JavaScript. 판정은 서버가 맡고, 웹 체험판은 같은 서버 코드를 브라우저 안에서 그대로 돌립니다.
 
+## 인터넷에 올려서 여러 명이 같이 하기 (Render)
+
+GitHub Pages 체험판은 혼자서만 됩니다. 떨어져 있는 사람들과 같이 하려면 서버를 돌려 주는 곳에 올려야 합니다.
+저장소 맨 위의 `render.yaml` 에 설정이 들어 있어서, 아래 순서대로 하면 됩니다.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/rayoon-h/nvidia-ai-campus)
+
+1. [render.com](https://render.com) 에 GitHub 계정으로 로그인합니다.
+2. 위 버튼을 누르거나, Render 대시보드에서 **New → Blueprint** 를 고르고 이 저장소를 선택합니다.
+3. `friday-559` 서비스가 보이면 **Apply(배포)** 를 누릅니다.
+4. 몇 분 뒤 `https://friday-559-xxxx.onrender.com` 같은 주소가 생깁니다. 이 주소를 친구들에게 보내면 됩니다.
+
+- 인터넷에 올린 서버에서는 **먼저 들어온 사람이 방장**이 됩니다.
+- 방은 하나뿐이라, 주소를 아는 사람은 모두 같은 방으로 들어옵니다.
+- 무료 요금제는 한동안 접속이 없으면 서버가 잠들어, 다시 들어올 때 첫 화면이 뜨기까지 시간이 걸릴 수 있습니다.
+
 ## 실행 방법 (방장 PC 한 대만)
 
 1. [Node.js](https://nodejs.org) 18 이상을 설치합니다. (이미 있으면 건너뜀. 다른 설치는 필요 없습니다)
