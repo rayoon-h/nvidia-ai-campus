@@ -1,0 +1,12 @@
+{
+  "name": "friday-559",
+  "version": "1.0.0",
+  "description": "폭탄 돌리기: 금요일 5시 59분 — 같은 와이파이에서 즐기는 2~10인 원형 블록깨기 배틀",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tools/simtest.js"
+  },
+  "engines": { "node": ">=18" }
+}

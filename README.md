@@ -12,6 +12,7 @@ NVIDIA AI CAMPUS · K-디지털 트레이닝 AI코어 엔지니어 AX과정에�
 - [MAESTRO RUSH](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/maestro-rush/web/) — 손을 들어 오케스트라 지휘
 - [MOSQUITO SMASH](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/mosquito-smash/web/) — 손목을 휘둘러 모기 잡기
 - [도형 인식](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/opencv-shape-detection/web/) — 웹캠·사진 속 도형 구분
+- [폭탄 돌리기: 금요일 5시 59분](https://rayoon-h.github.io/nvidia-ai-campus/games/friday-559/web/) — 부장님의 업무 폭탄을 떠넘기는 원형 블록깨기 배틀 (키보드·마우스, 봇 대전)
 
 ## 프로젝트
 
@@ -41,6 +42,11 @@ NVIDIA AI CAMPUS · K-디지털 트레이닝 AI코어 엔지니어 AX과정에�
 | [웹캠 가위바위보](computer-vision/rps-yolo) | 직접 촬영·라벨링한 데이터로 학습한 객체 탐지 게임 | YOLO11 Detect · CVAT |
 | [나와 닮은 포켓몬](computer-vision/pokemon-lookalike) | 웹캠 속 얼굴과 닮은 포켓몬 찾기 (1,025종, top-1 78.9%) | ResNet18 전이학습 · YuNet |
 | [OpenCV 도형 인식](computer-vision/opencv-shape-detection) · [▶ 해보기](https://rayoon-h.github.io/nvidia-ai-campus/computer-vision/opencv-shape-detection/web/) | 윤곽선으로 삼각형·사각형·원·하트·별·오각형 구분 | OpenCV |
+
+### 🎮 Games
+| 프로젝트 | 한 줄 소개 | 기술 |
+|---|---|---|
+| [폭탄 돌리기: 금요일 5시 59분](games/friday-559) · [▶ 플레이](https://rayoon-h.github.io/nvidia-ai-campus/games/friday-559/web/) | 같은 와이파이에서 2~10명이 각자 PC로 접속해 업무 폭탄을 떠넘기는 360도 원형 블록깨기 배틀 (웹 체험판은 봇 대전) | Node.js · WebSocket · Canvas · Web Audio |
 
 ## 공통 실행 방법
 
