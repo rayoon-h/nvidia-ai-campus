@@ -1,0 +1,14 @@
+{
+  "name": "36-grid",
+  "version": "1.0.0",
+  "description": "36-Grid: 폭탄 돌리기 배틀로얄 — 실시간 멀티플레이 게임 서버",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test:bots": "node test/bots.js 36"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

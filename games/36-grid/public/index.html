@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>36-Grid: 폭탄 돌리기 배틀로얄</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12141A;color:#E8EAF0;font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif}
+.wrap{max-width:1216px;margin:0 auto;padding:20px 32px;display:flex;flex-direction:column;gap:16px;min-height:100vh}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.5px}
+.sub{font-size:14px;color:#A3A9B8}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#5FD38A;margin-right:8px}
+.dot.off{background:#FF7A4D}
+.cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+#play{display:flex;flex-direction:column;gap:14px}
+#play .cols{align-items:stretch}
+#hud{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+main{flex:999 1 520px;min-width:0;display:flex;justify-content:center;align-items:flex-start}
+aside{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.card{background:#1A1D26;border-radius:14px;padding:14px 18px}
+.label{font-size:13px;color:#A3A9B8}
+.big{font-size:24px;font-weight:800}
+.big small{font-size:15px;color:#A3A9B8;font-weight:500}
+
+/* 판: 흙 바닥 위에 잔디 타일 */
+#boardWrap{width:100%;max-width:min(640px,calc(100vh - 292px));min-width:300px;display:flex;flex-direction:column;gap:8px}
+#strip{min-height:44px;border-radius:12px;padding:8px 16px;display:flex;align-items:center;gap:12px;background:#1A1D26;color:#A3A9B8;font-size:15px;font-weight:500;border:2px solid transparent}
+#strip b{font-size:18px;font-weight:800;color:#fff;white-space:nowrap}
+#strip .tag{font-size:12px;font-weight:800;letter-spacing:1px;padding:3px 9px;border-radius:999px;background:#fff;color:#12141A;white-space:nowrap}
+#strip.sp{color:#fff;animation:announce .5s ease-out 3}
+#strip.dark{background:#3B2A8C;border-color:#B9A6FF}
+#strip.wild{background:#8A2B0A;border-color:#FFB26B}
+#strip.confuse{background:#0B5A66;border-color:#7FE7F5}
+#strip.next{border-color:#5A6274;border-style:dashed;color:#E8EAF0}
+@keyframes announce{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+#board.sp-dark{border-color:#B9A6FF;box-shadow:inset 0 0 30px rgba(0,0,0,.6),0 0 0 4px #6B4BD1}
+#board.sp-wild{border-color:#FFB26B;box-shadow:inset 0 0 30px rgba(0,0,0,.6),0 0 0 4px #D4500C}
+#board.sp-confuse{border-color:#7FE7F5;box-shadow:inset 0 0 30px rgba(0,0,0,.6),0 0 0 4px #1296A8}
+#board{position:relative;width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:5px;padding:10px;background:#2B1B10;border:3px solid #4A2F1A;border-radius:18px;box-shadow:inset 0 0 30px rgba(0,0,0,.6)}
+.cell{position:relative;min-width:0;min-height:0;border-radius:12px;display:flex;align-items:center;justify-content:center;border:2px solid transparent;
+  background-color:#6CCB4E;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23318A2E' stroke-width='2.4' stroke-linecap='round' opacity='.6'%3E%3Cpath d='M13 27q1-7 4-10M17 27q0-6-1-11M21 27q-1-6-5-9'/%3E%3Cpath d='M56 62q1-7 4-10M60 62q0-6-1-11M64 62q-1-6-5-9'/%3E%3Cpath d='M52 22q1-5 3-7M56 22q0-5-1-8'/%3E%3Cpath d='M19 64q1-5 3-7M23 64q0-5-1-8'/%3E%3C/g%3E%3Cg fill='%23C8F59A' opacity='.5'%3E%3Ccircle cx='36' cy='14' r='1.6'/%3E%3Ccircle cx='68' cy='38' r='1.6'/%3E%3Ccircle cx='10' cy='46' r='1.6'/%3E%3Ccircle cx='40' cy='70' r='1.6'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,#86DC62 0%,#5FBF45 100%);
+  background-size:100% 100%;
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.28),inset 0 -6px 0 rgba(20,80,25,.45),0 2px 0 rgba(0,0,0,.35)}
+.cell.g1{background-color:#58B840;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23277A28' stroke-width='2.4' stroke-linecap='round' opacity='.6'%3E%3Cpath d='M54 28q1-7 4-10M58 28q0-6-1-11M62 28q-1-6-5-9'/%3E%3Cpath d='M16 60q1-7 4-10M20 60q0-6-1-11M24 60q-1-6-5-9'/%3E%3Cpath d='M24 24q1-5 3-7M28 24q0-5-1-8'/%3E%3Cpath d='M58 66q1-5 3-7M62 66q0-5-1-8'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(180deg,#70CC50 0%,#4CA838 100%)}
+.cell.fl::before{content:"";position:absolute;left:14%;top:16%;width:9px;height:9px;border-radius:50%;background:#FFF6C2;box-shadow:0 0 0 3px #fff,34px 30px 0 -1px #FFE27A,34px 30px 0 2px #fff;opacity:.9;transform:scale(.7)}
+.cell.out,.cell.fall,.cell.bomb,.cell.boom{background-size:auto}
+.cell.out::before,.cell.fall::before,.cell.bomb::before,.cell.boom::before{display:none}
+.cell.out{background:radial-gradient(circle at 50% 55%,#3A0C04 0%,#160403 55%,#050101 100%);border-color:#1E0603;box-shadow:inset 0 0 14px #000}
+.cell.fall{background:repeating-linear-gradient(135deg,#5A3A14 0 9px,#2E1B08 9px 12px);border-color:#FFB020;border-style:dashed;box-shadow:none;animation:quake .22s linear infinite}
+.cell.bomb{background:radial-gradient(circle at 50% 62%,#FFE27A 0%,#FF8A1A 26%,#D4280C 58%,#3A0A05 100%);border-color:#FF5A1F;box-shadow:0 0 16px 3px rgba(255,90,20,.7),inset 0 0 14px rgba(0,0,0,.55);animation:flick .8s ease-in-out infinite alternate;z-index:1}
+#board.hot .cell.bomb{animation-duration:.18s;box-shadow:0 0 24px 7px rgba(255,120,30,.9),inset 0 0 10px rgba(0,0,0,.4)}
+.cell.boom{background:radial-gradient(circle,#FFFFFF 0%,#FFE27A 22%,#FF7A1A 52%,#7A1205 100%);border-color:#FFE27A;box-shadow:0 0 30px 10px rgba(255,120,30,.9);animation:boom .9s ease-out forwards;z-index:2}
+#board.votable .cell:not(.out){cursor:pointer}
+#board.votable .cell:not(.out):hover{outline:3px solid #D9C8FF;outline-offset:-3px}
+@keyframes flick{0%{filter:brightness(.78)}60%{filter:brightness(1.2)}100%{filter:brightness(.95)}}
+@keyframes boom{0%{transform:scale(1.3);filter:brightness(1.6)}35%{transform:scale(1);filter:brightness(1.1)}100%{transform:scale(1);filter:brightness(.55) saturate(.8)}}
+@keyframes quake{0%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}100%{transform:translate(0,0)}}
+@keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-7px,4px)}40%{transform:translate(6px,-5px)}60%{transform:translate(-4px,-3px)}80%{transform:translate(3px,4px)}}
+#board.shake{animation:shake .45s ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,20,.55)}100%{box-shadow:0 0 0 14px rgba(255,90,20,0)}}
+@keyframes bob{0%{transform:translateY(-2px)}100%{transform:translateY(3px)}}
+@keyframes pop{0%{transform:translateX(-50%) scale(.4);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+
+.item{position:absolute;width:52%;height:52%;z-index:2;animation:bob .7s ease-in-out infinite alternate;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+.item svg{width:100%;height:100%;display:block}
+.bubble{position:absolute;bottom:86%;left:50%;transform:translateX(-50%);background:#fff;color:#12141A;font-size:13px;font-weight:700;padding:3px 9px;border-radius:11px;white-space:nowrap;z-index:6;box-shadow:0 2px 6px rgba(0,0,0,.45);animation:pop .15s ease-out;pointer-events:none}
+.held{position:absolute;right:0;bottom:9px;width:36%;height:36%;z-index:4;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.held svg{width:100%;height:100%;display:block}
+.bubble.skill{background:#12141A;color:#fff;border:2px solid #fff;font-size:14px;padding:3px 10px}
+.bubble.skill.k-shield{border-color:#4DA3FF}
+.bubble.skill.k-teleport{border-color:#B79BFF}
+.bubble.skill.k-freeze{border-color:#6FE3F5}
+.bubble.skill.k-push{border-color:#FFD23F}
+.bubble.skill.k-swap{border-color:#FFA24D}
+.bubble.skill.k-flame,.bubble.skill.k-hot{border-color:#FF5A1F}
+.cell.ice::after,.cell.warp::after,.cell.guard::after,.cell.shove::after,.cell.swapfx::after{content:"";position:absolute;inset:-2px;border-radius:12px;z-index:5;pointer-events:none;animation:fxfade 1.3s ease-out forwards}
+.cell.ice::after{background:rgba(150,235,255,.55);border:3px solid #E6FBFF;box-shadow:0 0 14px rgba(120,230,255,.9)}
+.cell.warp::after{background:rgba(155,107,255,.35);border:4px solid #D9C8FF;box-shadow:0 0 18px rgba(155,107,255,.95)}
+.cell.guard::after{border:4px solid #4DA3FF;box-shadow:0 0 18px rgba(77,163,255,.95)}
+.cell.shove::after{border:4px solid #FFD23F;box-shadow:0 0 16px rgba(255,210,63,.9)}
+.cell.swapfx::after{border:4px solid #FFA24D;box-shadow:0 0 18px rgba(255,162,77,.95)}
+#strip.hot{background:#8A0F0F;border-color:#FF8A8A}
+#board.sp-hot{border-color:#FF8A8A;box-shadow:inset 0 0 30px rgba(0,0,0,.6),0 0 0 4px #D42020}
+@keyframes fxfade{0%{opacity:0;transform:scale(1.25)}15%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0}}
+#itemRow{flex:2 1 400px;min-width:0;display:flex;align-items:center;gap:12px}
+.hudLabel{display:flex;flex-direction:column;gap:2px;flex:none;width:104px}
+.hudLabel .label{white-space:nowrap}
+#itemText{font-size:13px;font-weight:700;color:#FFD23F;line-height:1.3}
+#useBtn{width:auto;height:46px;padding:0 12px;font-size:14px;line-height:1.15;flex:none}
+#useBtn small{font-size:11px;font-weight:500}
+#chatLog .sys{color:#C9CED8;font-size:13px}
+#chatLog .sys::before{content:"▸ ";color:#FFD23F}
+.vote{position:absolute;left:4px;bottom:4px;z-index:4;background:#2A1260;color:#fff;border:2px solid #D9C8FF;font-size:12px;font-weight:700;border-radius:9px;padding:1px 7px}
+.vote.mine{background:#D9C8FF;color:#2A1260;border-color:#fff}
+.ghostMark{position:absolute;right:3px;top:3px;z-index:4;background:#2A1260;color:#fff;border:2px solid #D9C8FF;font-size:11px;font-weight:700;border-radius:9px;padding:0 6px}
+
+#alert{flex:3 1 300px;min-width:0;border:2px solid #2A2F3C;display:flex;flex-direction:row;align-items:center;gap:16px}
+#countWrap{display:flex;align-items:baseline;gap:6px;flex:none;min-width:64px}
+#alertText{display:flex;flex-direction:column;gap:2px;min-width:0}
+#alert.danger{background:linear-gradient(180deg,#5A1408,#2A0A05);border-color:#FF5A1F;animation:pulse .7s ease-out infinite}
+#alert.warn{background:#33260F;border-color:#FFC14D}
+#alert.ghost{background:#1F1640;border-color:#9B6BFF}
+#special{align-self:flex-start;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:#fff;color:#12141A}
+#count{font-size:54px;font-weight:800;line-height:1;color:#fff}
+#alertMsg{font-size:15px;font-weight:700;color:#fff;line-height:1.35}
+#pushState{font-size:20px;font-weight:800;line-height:1.3}
+#pushBox{flex:0 1 110px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+#statsBox{flex:0 1 250px;min-width:0;display:flex;align-items:center;gap:18px}
+.ready{position:absolute;top:-12px;left:50%;transform:translateX(-50%);z-index:7;background:#FFD23F;color:#12141A;border:2px solid #12141A;font-size:12px;font-weight:800;border-radius:9px;padding:1px 8px;white-space:nowrap;animation:readybob .5s ease-in-out infinite alternate;pointer-events:none;box-shadow:0 0 10px rgba(255,210,63,.9)}
+@keyframes readybob{0%{transform:translateX(-50%) translateY(-2px)}100%{transform:translateX(-50%) translateY(2px)}}
+.bombTag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);z-index:6;background:#FF2D2D;color:#fff;border:2px solid #fff;font-size:12px;font-weight:800;border-radius:9px;padding:0 8px;white-space:nowrap;pointer-events:none}
+.cnt{position:absolute;right:-4px;top:-4px;z-index:5;background:#12141A;color:#fff;border:1px solid #fff;border-radius:8px;font-size:10px;font-weight:800;padding:0 4px}
+#itemIcons{display:flex;gap:6px;flex:none}
+#itemIcons span{width:44px;height:44px;border-radius:10px;background:#2A2F3C;border:2px solid #3A4050;display:flex;align-items:center;justify-content:center}
+#itemIcons span.empty{background:none;border-style:dashed}
+#itemIcons span.next{border-color:#FFD23F;box-shadow:0 0 8px rgba(255,210,63,.6)}
+#itemIcons svg{width:28px;height:28px;display:block}
+button{font-family:inherit;cursor:pointer;border:none;height:52px;border-radius:10px;background:#FF7A4D;color:#12141A;font-size:17px;font-weight:700;width:100%}
+button:disabled{background:#3A4050;color:#A3A9B8;cursor:not-allowed}
+button.ghost{background:transparent;border:2px solid #5A6274;color:#E8EAF0;height:44px;font-size:15px}
+button:focus-visible,input:focus-visible{outline:3px solid #8FC2FF;outline-offset:2px}
+input{height:46px;border-radius:8px;border:2px solid #5A6274;background:#12141A;color:#E8EAF0;font-size:16px;padding:0 14px;font-family:inherit;width:100%}
+.names{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:118px;overflow-y:auto}
+.names span{font-size:13px;padding:4px 10px 4px 6px;border-radius:999px;background:#2A2F3C;display:inline-flex;align-items:center;gap:5px}
+.names svg{width:20px;height:20px;overflow:visible;flex:none}
+.names span.me{background:#FFD23F;color:#12141A;font-weight:700}
+.names span.off{opacity:.45}
+ol,ul.tips{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.65;color:#C9CED8}
+kbd{font-family:inherit;font-size:12px;border:1px solid #5A6274;border-radius:5px;padding:1px 6px;background:#12141A;color:#E8EAF0}
+#entry{max-width:420px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px}
+#entry h1{margin:0;font-size:28px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:#A3A9B8;font-size:13px;font-weight:500;padding:8px 10px}
+td{padding:9px 10px;border-top:1px solid #2A2F3C}
+tr.me td{background:#2E2A14}
+.winner{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 22px}
+.winner .av{width:120px;height:120px;border-radius:24px;background:#FFF1D6;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px #fff;overflow:hidden}
+.winner .av svg{width:80%;height:80%;overflow:visible}
+#totals{width:100%;text-align:left;border-top:1px solid #2A2F3C;padding-top:12px}
+#totals ol{margin-top:6px;color:#E8EAF0}
+.scroll{max-height:78vh;overflow:auto}
+#chatBox{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
+#chatLog{flex:1 1 220px;min-height:220px;max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.45;word-break:break-word;background:#12141A;border-radius:10px;padding:10px 12px}
+#chatBox{border:2px solid #3A4050}
+#chatLog .kill{color:#FFB59A;font-weight:700}
+#chatLog .kill::before{content:"처치 ";background:#D4280C;color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;font-size:12px}
+#chatLog b{color:#A9C7FF;font-weight:700;margin-right:6px}
+#chatLog .me b{color:#FFD23F}
+#chatLog .out b::after{content:" (유령)";color:#C9B8FF;font-weight:400}
+.chatRow{display:flex;gap:8px}
+.chatRow input{height:44px;font-size:15px}
+.chatRow button{height:44px;width:68px;font-size:14px;flex:none}
+#emotes{display:flex;flex-wrap:wrap;gap:6px}
+#emotes button{width:auto;height:30px;padding:0 9px;font-size:13px;background:#2A2F3C;color:#E8EAF0;border-radius:8px}
+#emotes button span{color:#A3A9B8;margin-right:5px;font-weight:500}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#fff;color:#12141A;font-weight:700;font-size:15px;padding:10px 18px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.5);z-index:50}
+#tut{position:fixed;inset:0;background:rgba(8,9,12,.86);z-index:40;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 16px}
+#tutCard{background:#1A1D26;border:2px solid #3A4050;border-radius:20px;max-width:1040px;width:100%;padding:22px 26px;display:flex;flex-direction:column;gap:14px}
+#tutCard h2{margin:0;font-size:28px;font-weight:900;display:flex;flex-wrap:wrap;align-items:baseline;gap:12px}
+#tutCard h2 small{font-size:15px;font-weight:500;color:#A3A9B8}
+.goal{display:flex;flex-wrap:wrap;align-items:center;gap:14px;background:#2A2410;border:2px solid #FFD23F;border-radius:14px;padding:10px 18px;font-size:17px;font-weight:700}
+.goal .who{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:#E8EAF0;margin-left:auto}
+.goal .who svg{width:38px;height:38px;overflow:visible;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)}
+.goal .who b{background:#FFD23F;color:#12141A;border-radius:6px;padding:0 6px;font-size:12px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.step{background:#12141A;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.step h3{margin:0;font-size:19px;font-weight:900;display:flex;align-items:center;gap:10px}
+.step h3 i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#FF7A4D;color:#12141A;font-size:16px;font-weight:900;flex:none}
+.step p{margin:0;font-size:14px;line-height:1.6;color:#C9CED8}
+.step p b{color:#fff}
+.scene{display:flex;align-items:center;gap:5px;padding:8px;background:#2B1B10;border-radius:12px;align-self:flex-start}
+.scene .t{position:relative;width:58px;height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.scene .t svg.tch{width:80%;height:80%;overflow:visible}
+.scene .cap{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:#E8EAF0;white-space:nowrap}
+.scene.capd{margin-bottom:18px}
+.scene .arrow{font-size:20px;font-weight:900;color:#FFD23F;padding:0 2px}
+.t.grass{background:linear-gradient(180deg,#86DC62,#5FBF45);box-shadow:inset 0 3px 0 rgba(255,255,255,.28),inset 0 -5px 0 rgba(20,80,25,.45)}
+.t.fire{background:radial-gradient(circle at 50% 62%,#FFE27A 0%,#FF8A1A 28%,#D4280C 60%,#3A0A05 100%);border:2px solid #FF5A1F}
+.t.crack{background:repeating-linear-gradient(135deg,#5A3A14 0 7px,#2E1B08 7px 10px);border:2px dashed #FFB020}
+.t.pit{background:radial-gradient(circle,#3A0C04,#050101);border:2px solid #1E0603}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.tc{background:#12141A;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.tc h3{margin:0;font-size:15px;font-weight:900;color:#FFD23F}
+.tc p{margin:0;font-size:13px;line-height:1.55;color:#C9CED8}
+.tc p b{color:#fff}
+.trow{display:flex;align-items:center;gap:8px;font-size:13px;color:#E8EAF0;line-height:1.4}
+.tico{width:26px;height:26px;flex:none}
+.tico svg{width:100%;height:100%;display:block}
+.keys{display:flex;flex-wrap:wrap;gap:8px 20px;background:#12141A;border-radius:12px;padding:10px 16px;font-size:14px;color:#E8EAF0}
+.keys span{white-space:nowrap}
+#tutCard button{max-width:320px;align-self:center}
+#helpBtn{width:auto;height:34px;padding:0 14px;font-size:14px;margin-left:14px}
+/* 캐릭터: 판 위에 따로 떠서 칸 사이를 미끄러지듯 움직입니다 */
+#actors{position:absolute;inset:0;pointer-events:none;z-index:4}
+.actor{position:absolute;left:0;top:0;transition:transform .13s ease-out,opacity .35s}
+.actor.jump{transition:opacity .35s}
+.actor.dying{opacity:0}
+.actor.dying .inner{animation:poof .38s ease-in forwards}
+.actor.gone{opacity:.5}
+.actor .inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.actor svg.ch{width:80%;height:80%;overflow:visible;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
+.actor.me svg.ch{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)}
+.actor.shield svg.ch{filter:drop-shadow(0 0 2px #4DA3FF) drop-shadow(0 0 5px #4DA3FF)}
+.actor.me.shield svg.ch{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 5px #4DA3FF)}
+.actor.frozen svg.ch{filter:grayscale(.5) sepia(.5) hue-rotate(150deg) saturate(2.2) brightness(1.15)}
+.actor.hot svg.ch{filter:drop-shadow(0 0 3px #FF2D2D) drop-shadow(0 0 7px #FF2D2D)}
+.actor .tag{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;line-height:1.35;padding:0 5px;border-radius:6px;white-space:nowrap;background:rgba(18,20,26,.85);color:#fff;z-index:3}
+.actor.me .tag{background:#FFD23F;color:#12141A}
+.actor .hands{position:absolute;left:50%;top:50%;width:0;height:0;z-index:1}
+.actor .hands svg{position:absolute;left:calc(var(--cs) * .26);top:-13px;width:calc(var(--cs) * .34);height:26px;overflow:visible;transform-origin:left center;transform:scaleX(0)}
+.actor.pushing .hands svg{animation:handOut .38s ease-out}
+.actor.pushing .inner{animation:lunge .38s ease-out}
+.actor.hit .inner{animation:wobble .42s ease-out}
+.actor .oops{position:absolute;top:-6px;right:2px;z-index:6;font-size:15px;font-weight:900;color:#fff;background:#FF2D2D;border-radius:50%;width:18px;height:18px;line-height:18px;text-align:center}
+@keyframes handOut{0%{transform:scaleX(0)}35%,62%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@keyframes lunge{0%{transform:translate(0,0)}22%{transform:translate(calc(var(--dx) * -5px),calc(var(--dy) * -5px)) rotate(calc(var(--dx) * -6deg))}48%{transform:translate(calc(var(--dx) * 10px),calc(var(--dy) * 10px)) rotate(calc(var(--dx) * 7deg))}100%{transform:translate(0,0)}}
+@keyframes wobble{0%{transform:rotate(0) scale(1)}25%{transform:rotate(14deg) scale(.92,1.06)}55%{transform:rotate(-10deg)}80%{transform:rotate(5deg)}100%{transform:rotate(0)}}
+@keyframes poof{0%{transform:scale(1) rotate(0)}100%{transform:scale(0) rotate(200deg)}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.cell,#board,#alert,.item,.bubble,#strip,.actor .inner,.actor .hands svg{animation:none!important}.actor{transition:none}.cell.ice::after,.cell.warp::after,.cell.guard::after,.cell.shove::after{animation:fxfade 1.3s steps(1) forwards}}
+</style>
+</head>
+<body>
+<div id="toast" role="status" hidden></div>
+<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tutTitle" hidden>
+  <div id="tutCard">
+    <h2 id="tutTitle">36-GRID 한 장 설명<small>처음이어도 30초면 됩니다</small></h2>
+    <div class="goal">
+      <span>목표: 불구덩이를 피하고 남을 밀어내며 <span style="color:#FFD23F">마지막 1명</span>으로 살아남기</span>
+      <span class="who"><span data-look="0"></span>흰 테두리에 <b>나</b> 이름표가 붙은 캐릭터가 나</span>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <h3><i>1</i>피하기</h3>
+        <div class="scene capd">
+          <div class="t grass"><span data-look="9"></span><span class="cap">잔디: 안전</span></div>
+          <div class="t fire"><span class="cap">불구덩이</span></div>
+          <div class="t crack"><span class="cap">갈라진 칸</span></div>
+          <div class="t pit"><span class="cap">구덩이</span></div>
+        </div>
+        <p><kbd>방향키</kbd> 또는 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>로 한 칸씩 움직입니다. 한 칸에는 한 명만 설 수 있습니다.</p>
+        <p>위쪽 숫자가 <b>0이 되는 순간</b> 불구덩이나 갈라진 칸 위에 있으면 탈락. 갈라진 칸은 그대로 구덩이가 되어 판이 점점 좁아집니다.</p>
+      </div>
+      <div class="step">
+        <h3><i>2</i>밀기</h3>
+        <div class="scene">
+          <div class="t grass"><span data-look="12"></span><svg viewBox="0 0 16 26" aria-hidden="true" style="position:absolute;right:-12px;top:17px;width:20px;height:26px;z-index:2;overflow:visible"><path d="M0 7h9M0 19h9" stroke="#3A2A20" stroke-width="5.500" stroke-linecap="round"/><path d="M0 7h9M0 19h9" stroke="#FF8A3D" stroke-width="3" stroke-linecap="round"/><circle cx="11.500" cy="7" r="4.500" fill="#FF8A3D" stroke="#3A2A20" stroke-width="1.800"/><circle cx="11.500" cy="19" r="4.500" fill="#FF8A3D" stroke="#3A2A20" stroke-width="1.800"/></svg></div>
+          <div class="t grass"><span data-look="6"></span></div>
+          <span class="arrow" aria-hidden="true">→</span>
+          <div class="t pit"></div>
+        </div>
+        <p><kbd>Shift</kbd>+<kbd>방향키</kbd>로 옆 사람을 한 칸 밉니다. 줄지어 선 사람도 한꺼번에 밀립니다. <b>5초에 한 번</b>, 준비되면 내 캐릭터 위에 「밀기 OK」.</p>
+        <p><b>구덩이나 판 밖으로 밀면 그 자리에서 탈락!</b> 불구덩이나 갈라진 칸으로 밀어 넣어도 됩니다. 내가 밀어서 탈락시키면 <b>+3점</b>.</p>
+      </div>
+      <div class="step">
+        <h3><i>3</i>아이템</h3>
+        <div class="trow"><span class="tico" id="tShield"></span><span><b>방패</b>: 자동. 불구덩이·폭탄을 한 번 막음 (구덩이는 못 막음)</span></div>
+        <div class="trow"><span class="tico" id="tTeleport"></span><span><b>순간이동</b>: 안전한 빈칸으로 날아감</span></div>
+        <div class="trow"><span class="tico" id="tFreeze"></span><span><b>얼음</b>: 주변 2칸 안의 사람이 1.5초 멈춤</span></div>
+        <div class="trow"><span class="tico" id="tSwap"></span><span><b>자리 바꾸기</b>: 가장 가까운 사람과 자리 교체</span></div>
+        <div class="trow"><span class="tico" id="tFlame"></span><span><b>화염</b>: 내 상하좌우를 불구덩이로</span></div>
+        <p>잔디 위 아이템을 <b>밟으면 줍고</b>(최대 5개), <kbd>Space</kbd>를 누르면 <b>주운 순서대로</b> 하나씩 씁니다.</p>
+      </div>
+    </div>
+
+    <div class="tgrid">
+      <div class="tc">
+        <h3>짝수 라운드는 특수 라운드</h3>
+        <p><b>암전</b> 불구덩이가 2초 뒤 숨음</p>
+        <p><b>들불</b> 불이 옆 칸으로 번짐</p>
+        <p><b>혼란</b> 방향키가 반대로</p>
+        <p><b>폭탄 돌리기</b> 폭탄 든 사람이 부딪히면 넘어감. 0초에 든 사람 탈락</p>
+      </div>
+      <div class="tc">
+        <h3>탈락해도 끝이 아님</h3>
+        <p>유령이 되어 <b>칸을 클릭해 투표</b>합니다. 표를 가장 많이 받은 칸이 다음 불구덩이가 됩니다.</p>
+        <p>채팅도 계속할 수 있습니다.</p>
+      </div>
+      <div class="tc">
+        <h3>점수 (여러 판 합산)</h3>
+        <p>오래 버틸수록 높은 점수</p>
+        <p>밀치기·자리 바꾸기·화염·폭탄으로 탈락시키면 <b>+3</b></p>
+        <p>우승하면 <b>+5</b></p>
+      </div>
+      <div class="tc">
+        <h3>화면 보는 법</h3>
+        <p><b>위쪽</b>: 남은 시간, 내 아이템, 밀치기 준비</p>
+        <p><b>판 위 띠</b>: 이번 라운드 안내</p>
+        <p><b>오른쪽</b>: 채팅과 사건 알림</p>
+      </div>
+    </div>
+
+    <div class="keys" aria-label="조작 키 요약">
+      <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 이동</span>
+      <span><kbd>Shift</kbd>+<kbd>방향키</kbd> 밀치기</span>
+      <span><kbd>Space</kbd> 아이템 사용</span>
+      <span><kbd>1</kbd>~<kbd>6</kbd> 감정 표현</span>
+      <span><kbd>Enter</kbd> 채팅 · <kbd>Esc</kbd> 닫기</span>
+    </div>
+    <button id="tutClose">알겠어요, 시작!</button>
+  </div>
+</div>
+<div class="wrap">
+  <header>
+    <div><span class="logo">36-GRID</span> <span class="sub" id="roundInfo"></span></div>
+    <div class="sub"><span class="dot off" id="dot"></span><span id="connText">연결 중</span><button class="ghost" id="helpBtn">게임 방법</button></div>
+  </header>
+
+  <!-- 입장 -->
+  <section id="entry" class="card">
+    <h1>폭탄 돌리기 배틀로얄</h1>
+    <label class="label" for="nick">닉네임 (최대 8자)</label>
+    <input id="nick" maxlength="8" autocomplete="off">
+    <button id="joinBtn">입장</button>
+  </section>
+
+  <!-- 로비 · 게임 -->
+  <div id="play" hidden>
+    <section id="hud" aria-label="내 상태">
+      <div class="card" id="alert">
+        <div id="countWrap"><span id="count">0</span><span class="sub" style="font-size:16px">초</span></div>
+        <div id="alertText"><span id="special" hidden></span><span class="label" id="alertTitle">폭발까지</span><span id="alertMsg"></span></div>
+      </div>
+      <div class="card" id="itemRow">
+        <div class="hudLabel"><span class="label">내 아이템</span><span id="itemText"></span></div>
+        <span id="itemIcons"></span>
+        <button id="useBtn">사용<br><small>Space</small></button>
+      </div>
+      <div class="card" id="pushBox"><span class="label" style="white-space:nowrap">밀치기</span><div id="pushState">준비됨</div></div>
+      <div class="card" id="statsBox">
+        <div><div class="label">생존자</div><div class="big"><span id="aliveN">0</span><small> / <span id="totalN">0</span></small></div></div>
+        <div><div class="label">불구덩이</div><div class="big"><span id="bombN">0</span><small> 칸</small></div></div>
+        <div><div class="label">남은 칸</div><div class="big"><span id="tileN">0</span></div></div>
+      </div>
+    </section>
+    <div class="cols">
+      <main><div id="boardWrap"><div id="strip" role="status" aria-live="polite"></div><div id="board" aria-label="게임 격자"></div></div></main>
+      <aside>
+        <section class="card" id="lobbyBox">
+          <div class="label">참가자 <span id="gameNoLabel"></span></div>
+          <div class="big"><span id="joined">0</span><small> / <span id="maxP">36</span></small></div>
+          <div class="names" id="names"></div>
+        </section>
+        <section class="card" id="hostBox">
+          <div class="label" id="hostLabel">진행자 전용</div>
+          <button id="startBtn" style="margin-top:10px">게임 시작</button>
+          <button id="resetBtn" class="ghost" style="margin-top:8px" hidden>누적 점수 초기화</button>
+        </section>
+        <section class="card" id="chatBox">
+          <span class="label">채팅 · <kbd>Enter</kbd> 입력 · <kbd>Esc</kbd> 게임으로</span>
+          <div id="chatLog" aria-live="polite"></div>
+          <div id="emotes"></div>
+          <div class="chatRow"><input id="chatIn" maxlength="80" autocomplete="off" aria-label="채팅 입력" placeholder="메시지 입력"><button id="chatSend">전송</button></div>
+        </section>
+        <button class="ghost" id="abortBtn" hidden>게임 중단 (진행자)</button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 결과 -->
+  <div class="cols" id="result" hidden>
+    <aside style="flex:1 1 340px">
+      <section class="card winner">
+        <span style="font-size:14px;font-weight:700;color:#FFD23F;letter-spacing:2px" id="winTitle">최후의 1인</span>
+        <div class="av" id="winAv"></div>
+        <h1 style="margin:0;font-size:30px" id="winName"></h1>
+        <p class="sub" style="margin:0" id="winSub"></p>
+        <div style="width:100%;border-top:1px solid #2A2F3C;padding-top:12px">
+          <div class="label">내 기록</div>
+          <div style="font-size:19px;font-weight:700;margin-top:4px" id="myRec"></div>
+        </div>
+        <div id="totals"><div class="label" id="totalsLabel">누적 순위</div><ol id="totalsList"></ol></div>
+        <button id="againBtn">다음 판 준비 (진행자)</button>
+        <span class="sub" id="againWait">진행자가 다음 판을 열기를 기다리는 중</span>
+      </section>
+    </aside>
+    <main style="display:block;position:static"><section class="card scroll">
+      <strong style="font-size:18px">이번 판 순위</strong>
+      <table style="margin-top:10px"><thead><tr><th style="width:56px">순위</th><th>닉네임</th><th>탈락 라운드</th><th>탈락 원인</th><th>처치</th><th>이번 판</th><th>누적</th></tr></thead><tbody id="rankBody"></tbody></table>
+    </section></main>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var ws = null, me = null, token = null, myName = '', S = null, offset = -Infinity, wantJoin = false, lastSent = 0, cooldown = 250;
+  var pushReadyAt = 0, myVote = -1, voteRound = -1, emotes = {}, toastTimer = null;
+  var EMOTES = ['ㅋㅋ', '비켜!', '살려줘', '고마워', '두고 봐', 'ㄷㄷ'];
+  var ICONS = {
+    shield: '<svg viewBox="0 0 24 24" role="img" aria-label="방패"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z" fill="#4DA3FF" stroke="#0B2A4A" stroke-width="1.5"/><path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    teleport: '<svg viewBox="0 0 24 24" role="img" aria-label="순간이동"><rect x="2.5" y="2.5" width="19" height="19" rx="5" transform="rotate(45 12 12)" fill="#9B6BFF" stroke="#2A1260" stroke-width="1.5"/><path d="M12 7a5 5 0 1 1-5 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M12 10a2 2 0 1 1-2 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" role="img" aria-label="자리 바꾸기"><rect x="2" y="2" width="20" height="20" rx="6" fill="#FFA24D" stroke="#5A2A00" stroke-width="1.5"/><path d="M7 9h9l-2.5-2.5M17 15H8l2.5 2.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    flame: '<svg viewBox="0 0 24 24" role="img" aria-label="화염"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.5-7 1.5 1 2 2 2 3.5 1-2 1.5-5 1.5-8.500z" fill="#FF4B1F" stroke="#5A0F00" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 20a3 3 0 0 0 3-3c0-2-1.500-3-3-5-1.500 2-3 3-3 5a3 3 0 0 0 3 3z" fill="#FFD23F"/></svg>',
+    freeze: '<svg viewBox="0 0 24 24" role="img" aria-label="얼음"><circle cx="12" cy="12" r="10" fill="#6FE3F5" stroke="#0A4A57" stroke-width="1.5"/><path d="M12 5v14M6 8.5l12 7M18 8.5l-12 7" stroke="#0A4A57" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+  var SPECIAL = { dark: '암전 라운드 · 불구덩이가 곧 숨습니다', wild: '들불 라운드 · 불이 옆으로 번집니다', confuse: '혼란 라운드 · 방향키가 반대로 움직입니다', hot: '폭탄 돌리기 라운드 · 부딪혀서 폭탄을 넘기세요' };
+  var SP_NAME = { dark: '암전', wild: '들불', confuse: '혼란', hot: '폭탄 돌리기' };
+  var SP_DESC = { dark: '불구덩이가 2초 뒤 숨습니다. 위치를 기억하세요.', wild: '곧 불이 옆 칸으로 번집니다. 불 옆을 피하세요.', confuse: '방향키가 반대로 움직입니다.', hot: '폭탄 든 사람이 부딪히면 넘어갑니다. 폭발 때 든 사람이 탈락!' };
+  var announced = '';
+  var skills = {}, fxCells = {};
+  var ITEM_NAME = { shield: '방패', teleport: '순간이동', freeze: '얼음', swap: '자리 바꾸기', flame: '화염' };
+  var ITEM_HINT = { shield: '자동으로 한 번 막아 줍니다', teleport: '안전한 빈칸으로 날아갑니다', freeze: '주변 2칸 안의 사람을 멈춥니다', swap: '가장 가까운 사람과 자리를 바꿉니다', flame: '내 상하좌우를 불구덩이로 만듭니다' };
+  var wasReady = false;
+  // 캐릭터 12종 × 색 3가지 (tools/gen_characters.py로 생성)
+  var CH = ["<path d=\"M32 29q7-1 5-9\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"6.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 29q7-1 5-9\" fill=\"none\" stroke=\"#FFB95E\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M9 14L10 3l8 5z\" fill=\"#FFB95E\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M31 14L30 3l-8 5z\" fill=\"#FFB95E\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFB95E\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFB95E\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFB95E\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M11.3 10l0.7-4 3.5 2.4z\" fill=\"#FF9FB0\"/><path d=\"M28.7 10l-0.7-4-3.5 2.4z\" fill=\"#FF9FB0\"/><path d=\"M17 8.5v3M20 8v3.5M23 8.5v3\" fill=\"none\" stroke=\"#E08A2E\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.2 22h1.6l-0.8 1z\" fill=\"#FF7E9A\"/><path d=\"M17.8 23.6q1.1 1.1 2.2 0q1.1 1.1 2.2 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M7.5 21.5h3M7.5 24h3M29.5 21.5h3M29.5 24h3\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"0.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<path d=\"M32 29q7-1 5-9\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"6.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 29q7-1 5-9\" fill=\"none\" stroke=\"#B9C0CC\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M9 14L10 3l8 5z\" fill=\"#B9C0CC\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M31 14L30 3l-8 5z\" fill=\"#B9C0CC\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#B9C0CC\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#B9C0CC\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#B9C0CC\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M11.3 10l0.7-4 3.5 2.4z\" fill=\"#FF9FB0\"/><path d=\"M28.7 10l-0.7-4-3.5 2.4z\" fill=\"#FF9FB0\"/><path d=\"M17 8.5v3M20 8v3.5M23 8.5v3\" fill=\"none\" stroke=\"#8C95A3\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.2 22h1.6l-0.8 1z\" fill=\"#FF7E9A\"/><path d=\"M17.8 23.6q1.1 1.1 2.2 0q1.1 1.1 2.2 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M7.5 21.5h3M7.5 24h3M29.5 21.5h3M29.5 24h3\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"0.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<path d=\"M32 29q7-1 5-9\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"6.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 29q7-1 5-9\" fill=\"none\" stroke=\"#FFF6EA\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M9 14L10 3l8 5z\" fill=\"#FFF6EA\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M31 14L30 3l-8 5z\" fill=\"#FFF6EA\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFF6EA\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFF6EA\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFF6EA\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M11.3 10l0.7-4 3.5 2.4z\" fill=\"#FF9FB0\"/><path d=\"M28.7 10l-0.7-4-3.5 2.4z\" fill=\"#FF9FB0\"/><path d=\"M17 8.5v3M20 8v3.5M23 8.5v3\" fill=\"none\" stroke=\"#E3D2BC\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.2 22h1.6l-0.8 1z\" fill=\"#FF7E9A\"/><path d=\"M17.8 23.6q1.1 1.1 2.2 0q1.1 1.1 2.2 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M7.5 21.5h3M7.5 24h3M29.5 21.5h3M29.5 24h3\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"0.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<circle cx=\"33.5\" cy=\"27\" r=\"3\" fill=\"#F3E3C3\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#F3E3C3\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#F3E3C3\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#F3E3C3\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"8.5\" cy=\"16\" rx=\"4\" ry=\"7.5\" fill=\"#A9714B\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(12 8.5 16)\"/><ellipse cx=\"31.5\" cy=\"16\" rx=\"4\" ry=\"7.5\" fill=\"#A9714B\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(-12 31.5 16)\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"22.8\" rx=\"2\" ry=\"1.4\" fill=\"#2B1D14\"/><path d=\"M20 24.2v1.2M17.6 26q2.4 1.8 4.8 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M19 26.8h2v1.700a1 1 0 0 1-2 0z\" fill=\"#FF7E9A\" stroke=\"#3A2A20\" stroke-width=\"0.8\"/>", "<circle cx=\"33.5\" cy=\"27\" r=\"3\" fill=\"#FFFFFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFFFFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFFFFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFFFFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"8.5\" cy=\"16\" rx=\"4\" ry=\"7.5\" fill=\"#4A3A30\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(12 8.5 16)\"/><ellipse cx=\"31.5\" cy=\"16\" rx=\"4\" ry=\"7.5\" fill=\"#4A3A30\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(-12 31.5 16)\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"22.8\" rx=\"2\" ry=\"1.4\" fill=\"#2B1D14\"/><path d=\"M20 24.2v1.2M17.6 26q2.4 1.8 4.8 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M19 26.8h2v1.700a1 1 0 0 1-2 0z\" fill=\"#FF7E9A\" stroke=\"#3A2A20\" stroke-width=\"0.8\"/>", "<circle cx=\"33.5\" cy=\"27\" r=\"3\" fill=\"#D9A679\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#D9A679\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#D9A679\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#D9A679\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"8.5\" cy=\"16\" rx=\"4\" ry=\"7.5\" fill=\"#7A4B2A\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(12 8.5 16)\"/><ellipse cx=\"31.5\" cy=\"16\" rx=\"4\" ry=\"7.5\" fill=\"#7A4B2A\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(-12 31.5 16)\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"22.8\" rx=\"2\" ry=\"1.4\" fill=\"#2B1D14\"/><path d=\"M20 24.2v1.2M17.6 26q2.4 1.8 4.8 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M19 26.8h2v1.700a1 1 0 0 1-2 0z\" fill=\"#FF7E9A\" stroke=\"#3A2A20\" stroke-width=\"0.8\"/>", "<ellipse cx=\"14\" cy=\"5.5\" rx=\"3.6\" ry=\"8\" fill=\"#CDB8F5\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"27\" cy=\"7\" rx=\"3.6\" ry=\"8\" fill=\"#CDB8F5\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(28 27 12)\"/><ellipse cx=\"14\" cy=\"5.5\" rx=\"1.5\" ry=\"5\" fill=\"#FFB7C8\"/><circle cx=\"33\" cy=\"29\" r=\"2.6\" fill=\"#fff\" stroke=\"#3A2A20\" stroke-width=\"1.4\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#CDB8F5\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#CDB8F5\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#CDB8F5\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.3 22h1.4l-0.7 0.9z\" fill=\"#FF7E9A\"/><path d=\"M18.5 23.8q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"5.5\" rx=\"3.6\" ry=\"8\" fill=\"#FFC2D4\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"27\" cy=\"7\" rx=\"3.6\" ry=\"8\" fill=\"#FFC2D4\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(28 27 12)\"/><ellipse cx=\"14\" cy=\"5.5\" rx=\"1.5\" ry=\"5\" fill=\"#FFB7C8\"/><circle cx=\"33\" cy=\"29\" r=\"2.6\" fill=\"#fff\" stroke=\"#3A2A20\" stroke-width=\"1.4\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFC2D4\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFC2D4\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFC2D4\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.3 22h1.4l-0.7 0.9z\" fill=\"#FF7E9A\"/><path d=\"M18.5 23.8q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"5.5\" rx=\"3.6\" ry=\"8\" fill=\"#BDEBD9\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"27\" cy=\"7\" rx=\"3.6\" ry=\"8\" fill=\"#BDEBD9\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(28 27 12)\"/><ellipse cx=\"14\" cy=\"5.5\" rx=\"1.5\" ry=\"5\" fill=\"#FFB7C8\"/><circle cx=\"33\" cy=\"29\" r=\"2.6\" fill=\"#fff\" stroke=\"#3A2A20\" stroke-width=\"1.4\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#BDEBD9\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#BDEBD9\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#BDEBD9\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.3 22h1.4l-0.7 0.9z\" fill=\"#FF7E9A\"/><path d=\"M18.5 23.8q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<circle cx=\"10\" cy=\"9\" r=\"4.6\" fill=\"#B9825A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"30\" cy=\"9\" r=\"4.6\" fill=\"#B9825A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"10\" cy=\"9\" r=\"2.1\" fill=\"#F1D3B0\"/><circle cx=\"30\" cy=\"9\" r=\"2.1\" fill=\"#F1D3B0\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#B9825A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#B9825A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#B9825A\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"20\" cy=\"24.5\" rx=\"5.5\" ry=\"4\" fill=\"#F1D3B0\"/><circle cx=\"14.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"23\" rx=\"1.8\" ry=\"1.2\" fill=\"#2B1D14\"/><path d=\"M20 24.2v1.3M18.2 26q1.8 1.3 3.6 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<circle cx=\"10\" cy=\"9\" r=\"4.6\" fill=\"#F2D6A8\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"30\" cy=\"9\" r=\"4.6\" fill=\"#F2D6A8\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"10\" cy=\"9\" r=\"2.1\" fill=\"#FFF1D6\"/><circle cx=\"30\" cy=\"9\" r=\"2.1\" fill=\"#FFF1D6\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#F2D6A8\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#F2D6A8\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#F2D6A8\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"20\" cy=\"24.5\" rx=\"5.5\" ry=\"4\" fill=\"#FFF1D6\"/><circle cx=\"14.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"23\" rx=\"1.8\" ry=\"1.2\" fill=\"#2B1D14\"/><path d=\"M20 24.2v1.3M18.2 26q1.8 1.3 3.6 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<circle cx=\"10\" cy=\"9\" r=\"4.6\" fill=\"#8E9AAF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"30\" cy=\"9\" r=\"4.6\" fill=\"#8E9AAF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"10\" cy=\"9\" r=\"2.1\" fill=\"#D5DBE6\"/><circle cx=\"30\" cy=\"9\" r=\"2.1\" fill=\"#D5DBE6\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#8E9AAF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#8E9AAF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#8E9AAF\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"20\" cy=\"24.5\" rx=\"5.5\" ry=\"4\" fill=\"#D5DBE6\"/><circle cx=\"14.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"23\" rx=\"1.8\" ry=\"1.2\" fill=\"#2B1D14\"/><path d=\"M20 24.2v1.3M18.2 26q1.8 1.3 3.6 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"34\" cy=\"27\" rx=\"4\" ry=\"6.5\" fill=\"#FF8A3D\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(-32 34 27)\"/><circle cx=\"36.8\" cy=\"22.3\" r=\"2.2\" fill=\"#FFF6EA\"/><path d=\"M8 14L9 2l9 6z\" fill=\"#FF8A3D\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M32 14L31 2l-9 6z\" fill=\"#FF8A3D\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M9 2l-0.4 4.5 3.6-2.2z\" fill=\"#3A2A20\"/><path d=\"M31 2l0.4 4.5-3.6-2.2z\" fill=\"#3A2A20\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#3A2A20\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#3A2A20\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FF8A3D\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M7.8 23.5c4-1.5 7.2 2.5 12.2 2.5s8.2-4 12.2-2.5V27c0 4.6-4.700 7.2-12.2 7.2S7.8 31.6 7.8 27z\" fill=\"#FFF6EA\"/><circle cx=\"14.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"20\" cy=\"24\" rx=\"1.7\" ry=\"1.2\" fill=\"#2B1D14\"/><path d=\"M18.2 26.6q1.8 1.3 3.6 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"34\" cy=\"27\" rx=\"4\" ry=\"6.5\" fill=\"#C9CED8\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(-32 34 27)\"/><circle cx=\"36.8\" cy=\"22.3\" r=\"2.2\" fill=\"#FFF6EA\"/><path d=\"M8 14L9 2l9 6z\" fill=\"#C9CED8\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M32 14L31 2l-9 6z\" fill=\"#C9CED8\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M9 2l-0.4 4.5 3.6-2.2z\" fill=\"#3A2A20\"/><path d=\"M31 2l0.4 4.5-3.6-2.2z\" fill=\"#3A2A20\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#3A2A20\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#3A2A20\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#C9CED8\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M7.8 23.5c4-1.5 7.2 2.5 12.2 2.5s8.2-4 12.2-2.5V27c0 4.6-4.700 7.2-12.2 7.2S7.8 31.6 7.8 27z\" fill=\"#FFF6EA\"/><circle cx=\"14.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"20\" cy=\"24\" rx=\"1.7\" ry=\"1.2\" fill=\"#2B1D14\"/><path d=\"M18.2 26.6q1.8 1.3 3.6 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"34\" cy=\"27\" rx=\"4\" ry=\"6.5\" fill=\"#E0574F\" stroke=\"#3A2A20\" stroke-width=\"1.6\" transform=\"rotate(-32 34 27)\"/><circle cx=\"36.8\" cy=\"22.3\" r=\"2.2\" fill=\"#FFF6EA\"/><path d=\"M8 14L9 2l9 6z\" fill=\"#E0574F\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M32 14L31 2l-9 6z\" fill=\"#E0574F\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M9 2l-0.4 4.5 3.6-2.2z\" fill=\"#3A2A20\"/><path d=\"M31 2l0.4 4.5-3.6-2.2z\" fill=\"#3A2A20\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#3A2A20\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#3A2A20\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#E0574F\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M7.8 23.5c4-1.5 7.2 2.5 12.2 2.5s8.2-4 12.2-2.5V27c0 4.6-4.700 7.2-12.2 7.2S7.8 31.6 7.8 27z\" fill=\"#FFF6EA\"/><circle cx=\"14.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"19.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"18.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"20\" cy=\"24\" rx=\"1.7\" ry=\"1.2\" fill=\"#2B1D14\"/><path d=\"M18.2 26.6q1.8 1.3 3.6 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<circle cx=\"10\" cy=\"9\" r=\"4.6\" fill=\"#2B1D14\"/><circle cx=\"30\" cy=\"9\" r=\"4.6\" fill=\"#2B1D14\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#2B1D14\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#2B1D14\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFFFFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"14.3\" cy=\"20\" rx=\"3.5\" ry=\"4.3\" fill=\"#2B1D14\" transform=\"rotate(14 14.3 20)\"/><ellipse cx=\"25.7\" cy=\"20\" rx=\"3.5\" ry=\"4.3\" fill=\"#2B1D14\" transform=\"rotate(-14 25.7 20)\"/><circle cx=\"14.8\" cy=\"19.6\" r=\"1.3\" fill=\"#fff\"/><circle cx=\"25.2\" cy=\"19.6\" r=\"1.3\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"24.2\" rx=\"1.6\" ry=\"1.1\" fill=\"#2B1D14\"/><path d=\"M18.3 26.3q1.7 1.2 3.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<circle cx=\"10\" cy=\"9\" r=\"4.6\" fill=\"#7A4B2A\"/><circle cx=\"30\" cy=\"9\" r=\"4.6\" fill=\"#7A4B2A\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#7A4B2A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#7A4B2A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFFFFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"14.3\" cy=\"20\" rx=\"3.5\" ry=\"4.3\" fill=\"#7A4B2A\" transform=\"rotate(14 14.3 20)\"/><ellipse cx=\"25.7\" cy=\"20\" rx=\"3.5\" ry=\"4.3\" fill=\"#7A4B2A\" transform=\"rotate(-14 25.7 20)\"/><circle cx=\"14.8\" cy=\"19.6\" r=\"1.3\" fill=\"#fff\"/><circle cx=\"25.2\" cy=\"19.6\" r=\"1.3\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"24.2\" rx=\"1.6\" ry=\"1.1\" fill=\"#2B1D14\"/><path d=\"M18.3 26.3q1.7 1.2 3.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<circle cx=\"10\" cy=\"9\" r=\"4.6\" fill=\"#4D6FB3\"/><circle cx=\"30\" cy=\"9\" r=\"4.6\" fill=\"#4D6FB3\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#4D6FB3\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#4D6FB3\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFFFFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"14.3\" cy=\"20\" rx=\"3.5\" ry=\"4.3\" fill=\"#4D6FB3\" transform=\"rotate(14 14.3 20)\"/><ellipse cx=\"25.7\" cy=\"20\" rx=\"3.5\" ry=\"4.3\" fill=\"#4D6FB3\" transform=\"rotate(-14 25.7 20)\"/><circle cx=\"14.8\" cy=\"19.6\" r=\"1.3\" fill=\"#fff\"/><circle cx=\"25.2\" cy=\"19.6\" r=\"1.3\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"20\" cy=\"24.2\" rx=\"1.6\" ry=\"1.1\" fill=\"#2B1D14\"/><path d=\"M18.3 26.3q1.7 1.2 3.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<circle cx=\"11\" cy=\"8.5\" r=\"3.5\" fill=\"#F6A95B\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"29\" cy=\"8.5\" r=\"3.5\" fill=\"#F6A95B\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFF1DC\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 6.8c7.5 0 12.2 5.5 12.2 12.700-4-3.2-7.700-4.2-12.2-4.2s-8.2 1-12.2 4.2C7.8 12.3 12.5 6.8 20 6.8z\" fill=\"#F6A95B\"/><ellipse cx=\"11\" cy=\"25\" rx=\"4.3\" ry=\"3.5\" fill=\"#fff\" opacity=\"0.9\"/><ellipse cx=\"29\" cy=\"25\" rx=\"4.3\" ry=\"3.5\" fill=\"#fff\" opacity=\"0.9\"/><circle cx=\"14.5\" cy=\"20.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.3 22.6h1.4l-0.7 0.9z\" fill=\"#FF7E9A\"/><path d=\"M17.8 24.3q1.1 1.1 2.2 0q1.1 1.1 2.2 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"17\" cy=\"29.5\" r=\"1.8\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1\"/><circle cx=\"23\" cy=\"29.5\" r=\"1.8\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1\"/>", "<circle cx=\"11\" cy=\"8.5\" r=\"3.5\" fill=\"#B9B2A6\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"29\" cy=\"8.5\" r=\"3.5\" fill=\"#B9B2A6\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFF8F0\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 6.8c7.5 0 12.2 5.5 12.2 12.700-4-3.2-7.700-4.2-12.2-4.2s-8.2 1-12.2 4.2C7.8 12.3 12.5 6.8 20 6.8z\" fill=\"#B9B2A6\"/><ellipse cx=\"11\" cy=\"25\" rx=\"4.3\" ry=\"3.5\" fill=\"#fff\" opacity=\"0.9\"/><ellipse cx=\"29\" cy=\"25\" rx=\"4.3\" ry=\"3.5\" fill=\"#fff\" opacity=\"0.9\"/><circle cx=\"14.5\" cy=\"20.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.3 22.6h1.4l-0.7 0.9z\" fill=\"#FF7E9A\"/><path d=\"M17.8 24.3q1.1 1.1 2.2 0q1.1 1.1 2.2 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"17\" cy=\"29.5\" r=\"1.8\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1\"/><circle cx=\"23\" cy=\"29.5\" r=\"1.8\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1\"/>", "<circle cx=\"11\" cy=\"8.5\" r=\"3.5\" fill=\"#E7A9CC\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><circle cx=\"29\" cy=\"8.5\" r=\"3.5\" fill=\"#E7A9CC\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFF1F6\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 6.8c7.5 0 12.2 5.5 12.2 12.700-4-3.2-7.700-4.2-12.2-4.2s-8.2 1-12.2 4.2C7.8 12.3 12.5 6.8 20 6.8z\" fill=\"#E7A9CC\"/><ellipse cx=\"11\" cy=\"25\" rx=\"4.3\" ry=\"3.5\" fill=\"#fff\" opacity=\"0.9\"/><ellipse cx=\"29\" cy=\"25\" rx=\"4.3\" ry=\"3.5\" fill=\"#fff\" opacity=\"0.9\"/><circle cx=\"14.5\" cy=\"20.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20.5\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.9\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.9\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M19.3 22.6h1.4l-0.7 0.9z\" fill=\"#FF7E9A\"/><path d=\"M17.8 24.3q1.1 1.1 2.2 0q1.1 1.1 2.2 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"17\" cy=\"29.5\" r=\"1.8\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1\"/><circle cx=\"23\" cy=\"29.5\" r=\"1.8\" fill=\"#FFD9B0\" stroke=\"#3A2A20\" stroke-width=\"1\"/>", "<path d=\"M32 30q7 1 6-6\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"6.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 30q7 1 6-6\" fill=\"none\" stroke=\"#8FDCC0\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14.5 8l2.5-5 2 4.3zM18.5 6.5l2.5-5 2 4.8zM23 7.5l2.5-4.5 1.8 5z\" fill=\"#4FB894\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#8FDCC0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#8FDCC0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#8FDCC0\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"20\" cy=\"29.5\" rx=\"7\" ry=\"4.6\" fill=\"#fff\" opacity=\"0.8\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><circle cx=\"18.8\" cy=\"22.3\" r=\"0.5\" fill=\"#2B1D14\"/><circle cx=\"21.2\" cy=\"22.3\" r=\"0.5\" fill=\"#2B1D14\"/><path d=\"M17.5 24.2q2.5 2 5 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M22.2 24.700l0.9 1.3 0.3-1.700z\" fill=\"#fff\" stroke=\"#3A2A20\" stroke-width=\"0.6\"/>", "<path d=\"M32 30q7 1 6-6\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"6.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 30q7 1 6-6\" fill=\"none\" stroke=\"#B7A6F2\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14.5 8l2.5-5 2 4.3zM18.5 6.5l2.5-5 2 4.8zM23 7.5l2.5-4.5 1.8 5z\" fill=\"#7C68D6\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#B7A6F2\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#B7A6F2\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#B7A6F2\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"20\" cy=\"29.5\" rx=\"7\" ry=\"4.6\" fill=\"#fff\" opacity=\"0.8\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><circle cx=\"18.8\" cy=\"22.3\" r=\"0.5\" fill=\"#2B1D14\"/><circle cx=\"21.2\" cy=\"22.3\" r=\"0.5\" fill=\"#2B1D14\"/><path d=\"M17.5 24.2q2.5 2 5 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M22.2 24.700l0.9 1.3 0.3-1.700z\" fill=\"#fff\" stroke=\"#3A2A20\" stroke-width=\"0.6\"/>", "<path d=\"M32 30q7 1 6-6\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"6.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 30q7 1 6-6\" fill=\"none\" stroke=\"#FFC27A\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14.5 8l2.5-5 2 4.3zM18.5 6.5l2.5-5 2 4.8zM23 7.5l2.5-4.5 1.8 5z\" fill=\"#E8872E\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFC27A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFC27A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFC27A\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><ellipse cx=\"20\" cy=\"29.5\" rx=\"7\" ry=\"4.6\" fill=\"#fff\" opacity=\"0.8\"/><circle cx=\"14.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"20\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"19.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"24\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><circle cx=\"18.8\" cy=\"22.3\" r=\"0.5\" fill=\"#2B1D14\"/><circle cx=\"21.2\" cy=\"22.3\" r=\"0.5\" fill=\"#2B1D14\"/><path d=\"M17.5 24.2q2.5 2 5 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M22.2 24.700l0.9 1.3 0.3-1.700z\" fill=\"#fff\" stroke=\"#3A2A20\" stroke-width=\"0.6\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFE08A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFE08A\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFE08A\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 6.8c7.5 0 12.2 5.5 12.2 12.4-1.8 1.6-2.9-0.9-4.700 0.5s-3 1.1-4.8-0.3-3.4-1-5.2 0.4-3.5 1-5.3-0.5c-1.6-1.3-2.8 1-4.4-0.1C7.8 12.3 12.5 6.8 20 6.8z\" fill=\"#B5672A\"/><path d=\"M20 6.5q0.5-3 3-4.5\" fill=\"none\" stroke=\"#3F7A2E\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"6\" r=\"2.700\" fill=\"#F0425A\" stroke=\"#3A2A20\" stroke-width=\"1.2\"/><circle cx=\"19.2\" cy=\"5.2\" r=\"0.700\" fill=\"#fff\" opacity=\"0.8\"/><circle cx=\"14.5\" cy=\"24\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"24\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"23.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"23.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"27.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"27.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M18.5 27q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFC9DA\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFC9DA\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#FFC9DA\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 6.8c7.5 0 12.2 5.5 12.2 12.4-1.8 1.6-2.9-0.9-4.700 0.5s-3 1.1-4.8-0.3-3.4-1-5.2 0.4-3.5 1-5.3-0.5c-1.6-1.3-2.8 1-4.4-0.1C7.8 12.3 12.5 6.8 20 6.8z\" fill=\"#D9567A\"/><path d=\"M20 6.5q0.5-3 3-4.5\" fill=\"none\" stroke=\"#3F7A2E\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"6\" r=\"2.700\" fill=\"#F0425A\" stroke=\"#3A2A20\" stroke-width=\"1.2\"/><circle cx=\"19.2\" cy=\"5.2\" r=\"0.700\" fill=\"#fff\" opacity=\"0.8\"/><circle cx=\"14.5\" cy=\"24\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"24\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"23.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"23.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"27.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"27.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M18.5 27q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#C8E6A0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#C8E6A0\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 6c8 0 13 6 13 14v7c0 5-5 8-13 8S7 32 7 27v-7C7 12 12 6 20 6z\" fill=\"#C8E6A0\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 6.8c7.5 0 12.2 5.5 12.2 12.4-1.8 1.6-2.9-0.9-4.700 0.5s-3 1.1-4.8-0.3-3.4-1-5.2 0.4-3.5 1-5.3-0.5c-1.6-1.3-2.8 1-4.4-0.1C7.8 12.3 12.5 6.8 20 6.8z\" fill=\"#5E8C3A\"/><path d=\"M20 6.5q0.5-3 3-4.5\" fill=\"none\" stroke=\"#3F7A2E\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"20\" cy=\"6\" r=\"2.700\" fill=\"#F0425A\" stroke=\"#3A2A20\" stroke-width=\"1.2\"/><circle cx=\"19.2\" cy=\"5.2\" r=\"0.700\" fill=\"#fff\" opacity=\"0.8\"/><circle cx=\"14.5\" cy=\"24\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"24\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"23.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"23.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"27.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"27.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M18.5 27q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFFDF6\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFFDF6\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 5c3 0 5 2 7 5l6 12c2 5-1 13-13 13S5 27 7 22l6-12c2-3 4-5 7-5z\" fill=\"#FFFDF6\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M11.5 27.5h17v6q-8.5 2.3-17 0z\" fill=\"#2F3B2F\" stroke=\"#3A2A20\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M12.8 19.5q1.700-1.8 3.4 0M23.8 19.5q1.700-1.8 3.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"10.8\" cy=\"22.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"22.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M18.8 23q1.2 1 2.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFE9B8\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFE9B8\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 5c3 0 5 2 7 5l6 12c2 5-1 13-13 13S5 27 7 22l6-12c2-3 4-5 7-5z\" fill=\"#FFE9B8\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M11.5 27.5h17v6q-8.5 2.3-17 0z\" fill=\"#2F3B2F\" stroke=\"#3A2A20\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M12.8 19.5q1.700-1.8 3.4 0M23.8 19.5q1.700-1.8 3.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"10.8\" cy=\"22.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"22.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M18.8 23q1.2 1 2.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFD6DE\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFD6DE\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 5c3 0 5 2 7 5l6 12c2 5-1 13-13 13S5 27 7 22l6-12c2-3 4-5 7-5z\" fill=\"#FFD6DE\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M11.5 27.5h17v6q-8.5 2.3-17 0z\" fill=\"#2F3B2F\" stroke=\"#3A2A20\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/><path d=\"M12.8 19.5q1.700-1.8 3.4 0M23.8 19.5q1.700-1.8 3.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"10.8\" cy=\"22.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"22.5\" rx=\"2.3\" ry=\"1.4\" fill=\"#FF8FA3\" opacity=\"0.7\"/><path d=\"M18.8 23q1.2 1 2.4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FF6B81\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FF6B81\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 8c9 0 14 5 13 13-1 8-6 14-13 14S8 29 7 21C6 13 11 8 20 8z\" fill=\"#FF6B81\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 9l-7-4.5 2.5 5.5-6.5 0.5 7 2.8zM20 9l7-4.5-2.5 5.5 6.5 0.5-7 2.8z\" fill=\"#5CC752\" stroke=\"#3A2A20\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M20 9V5\" fill=\"none\" stroke=\"#3F7A2E\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"11\" cy=\"17\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFE9A8\"/><ellipse cx=\"29\" cy=\"17\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFE9A8\"/><ellipse cx=\"20\" cy=\"15.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFE9A8\"/><ellipse cx=\"12\" cy=\"29\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFE9A8\"/><ellipse cx=\"28\" cy=\"29\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFE9A8\"/><ellipse cx=\"20\" cy=\"31.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFE9A8\"/><ellipse cx=\"9.5\" cy=\"23.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFE9A8\"/><ellipse cx=\"30.5\" cy=\"23.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFE9A8\"/><circle cx=\"14.5\" cy=\"21\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"21\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"20.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"20.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFD0D8\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFD0D8\" opacity=\"0.7\"/><path d=\"M18 24.5q2 1.8 4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFB347\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFB347\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 8c9 0 14 5 13 13-1 8-6 14-13 14S8 29 7 21C6 13 11 8 20 8z\" fill=\"#FFB347\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 9l-7-4.5 2.5 5.5-6.5 0.5 7 2.8zM20 9l7-4.5-2.5 5.5 6.5 0.5-7 2.8z\" fill=\"#5CC752\" stroke=\"#3A2A20\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M20 9V5\" fill=\"none\" stroke=\"#3F7A2E\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"11\" cy=\"17\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFF3C4\"/><ellipse cx=\"29\" cy=\"17\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFF3C4\"/><ellipse cx=\"20\" cy=\"15.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFF3C4\"/><ellipse cx=\"12\" cy=\"29\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFF3C4\"/><ellipse cx=\"28\" cy=\"29\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFF3C4\"/><ellipse cx=\"20\" cy=\"31.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFF3C4\"/><ellipse cx=\"9.5\" cy=\"23.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFF3C4\"/><ellipse cx=\"30.5\" cy=\"23.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#FFF3C4\"/><circle cx=\"14.5\" cy=\"21\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"21\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"20.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"20.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFD0D8\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFD0D8\" opacity=\"0.7\"/><path d=\"M18 24.5q2 1.8 4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#9B7BFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#9B7BFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M20 8c9 0 14 5 13 13-1 8-6 14-13 14S8 29 7 21C6 13 11 8 20 8z\" fill=\"#9B7BFF\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M20 9l-7-4.5 2.5 5.5-6.5 0.5 7 2.8zM20 9l7-4.5-2.5 5.5 6.5 0.5-7 2.8z\" fill=\"#5CC752\" stroke=\"#3A2A20\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M20 9V5\" fill=\"none\" stroke=\"#3F7A2E\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"11\" cy=\"17\" rx=\"0.700\" ry=\"1.1\" fill=\"#E6DCFF\"/><ellipse cx=\"29\" cy=\"17\" rx=\"0.700\" ry=\"1.1\" fill=\"#E6DCFF\"/><ellipse cx=\"20\" cy=\"15.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#E6DCFF\"/><ellipse cx=\"12\" cy=\"29\" rx=\"0.700\" ry=\"1.1\" fill=\"#E6DCFF\"/><ellipse cx=\"28\" cy=\"29\" rx=\"0.700\" ry=\"1.1\" fill=\"#E6DCFF\"/><ellipse cx=\"20\" cy=\"31.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#E6DCFF\"/><ellipse cx=\"9.5\" cy=\"23.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#E6DCFF\"/><ellipse cx=\"30.5\" cy=\"23.5\" rx=\"0.700\" ry=\"1.1\" fill=\"#E6DCFF\"/><circle cx=\"14.5\" cy=\"21\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"21\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"20.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"20.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFD0D8\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"25\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFD0D8\" opacity=\"0.7\"/><path d=\"M18 24.5q2 1.8 4 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#DDF1FF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#DDF1FF\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M11 33.5c-5 0-8-3.5-8-7.5 0-3.5 2.5-6.5 6-7C9.5 12.5 14 8 20 8s10.5 4.5 11 11c3.5 0.5 6 3.5 6 7 0 4-3 7.5-8 7.5z\" fill=\"#DDF1FF\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M12 14q3-4 8-4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"22\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"22\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"21.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"21.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFB7C8\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFB7C8\" opacity=\"0.7\"/><path d=\"M18.5 25.5q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFE1EC\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFE1EC\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M11 33.5c-5 0-8-3.5-8-7.5 0-3.5 2.5-6.5 6-7C9.5 12.5 14 8 20 8s10.5 4.5 11 11c3.5 0.5 6 3.5 6 7 0 4-3 7.5-8 7.5z\" fill=\"#FFE1EC\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M12 14q3-4 8-4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"22\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"22\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"21.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"21.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFB7C8\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFB7C8\" opacity=\"0.7\"/><path d=\"M18.5 25.5q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "<ellipse cx=\"14\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFF3B8\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><ellipse cx=\"26\" cy=\"35.5\" rx=\"4.2\" ry=\"2.4\" fill=\"#FFF3B8\" stroke=\"#3A2A20\" stroke-width=\"1.6\"/><path d=\"M11 33.5c-5 0-8-3.5-8-7.5 0-3.5 2.5-6.5 6-7C9.5 12.5 14 8 20 8s10.5 4.5 11 11c3.5 0.5 6 3.5 6 7 0 4-3 7.5-8 7.5z\" fill=\"#FFF3B8\" stroke=\"#3A2A20\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M12 14q3-4 8-4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14.5\" cy=\"22\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"25.5\" cy=\"22\" r=\"1.9\" fill=\"#2B1D14\"/><circle cx=\"15.1\" cy=\"21.4\" r=\"0.6\" fill=\"#fff\"/><circle cx=\"26.1\" cy=\"21.4\" r=\"0.6\" fill=\"#fff\"/><ellipse cx=\"10.8\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFB7C8\" opacity=\"0.7\"/><ellipse cx=\"29.2\" cy=\"26\" rx=\"2.3\" ry=\"1.4\" fill=\"#FFB7C8\" opacity=\"0.7\"/><path d=\"M18.5 25.5q1.5 1.3 3 0\" fill=\"none\" stroke=\"#3A2A20\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"];
+  var CHC = ["#FFB95E", "#B9C0CC", "#FFF6EA", "#F3E3C3", "#FFFFFF", "#D9A679", "#CDB8F5", "#FFC2D4", "#BDEBD9", "#B9825A", "#F2D6A8", "#8E9AAF", "#FF8A3D", "#C9CED8", "#E0574F", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFF1DC", "#FFF8F0", "#FFF1F6", "#8FDCC0", "#B7A6F2", "#FFC27A", "#FFE08A", "#FFC9DA", "#C8E6A0", "#FFFDF6", "#FFE9B8", "#FFD6DE", "#FF6B81", "#FFB347", "#9B7BFF", "#DDF1FF", "#FFE1EC", "#FFF3B8"];
+  var CHN = ["치즈냥", "멍뭉이", "토실이", "곰돌이", "여우비", "판다롱", "볼빵이", "아기공룡", "푸딩이", "주먹밥", "딸기콩", "몽실이"];
+  function chSvg(look, cls) { return '<svg class="' + (cls || 'ch') + '" viewBox="0 0 40 40" aria-hidden="true">' + (CH[look] || CH[0]) + '</svg>'; }
+  var actors = {};
+  Array.prototype.forEach.call(document.querySelectorAll('#tut [data-look]'), function (el) { el.outerHTML = chSvg(Number(el.getAttribute('data-look')), 'tch'); });
+  $('tSwap').innerHTML = ICONS.swap; $('tFlame').innerHTML = ICONS.flame;
+  $('tShield').innerHTML = ICONS.shield; $('tTeleport').innerHTML = ICONS.teleport; $('tFreeze').innerHTML = ICONS.freeze;
+
+  try { var saved = JSON.parse(sessionStorage.getItem('g36') || 'null'); if (saved) { token = saved.token; myName = saved.name; } } catch (e) {}
+  $('nick').value = myName;
+
+  // 격자 64칸은 한 번만 만듭니다. 잔디는 체크무늬로 두 가지 색을 번갈아 씁니다.
+  var cells = [], baseCls = [];
+  for (var i = 0; i < 64; i++) {
+    var c = document.createElement('div');
+    var x0 = i % 8, y0 = (i - x0) / 8;
+    baseCls.push('cell' + ((x0 + y0) % 2 ? ' g1' : '') + ((i * 7 + 3) % 11 === 0 ? ' fl' : ''));
+    c.className = baseCls[i]; c.dataset.i = i;
+    $('board').appendChild(c); cells.push(c);
+  }
+  var actorLayer = document.createElement('div'); actorLayer.id = 'actors'; $('board').appendChild(actorLayer);
+  window.addEventListener('resize', function () { render(); });
+
+  // 감정 표현 버튼
+  EMOTES.forEach(function (t, k) {
+    var b = document.createElement('button'), n = document.createElement('span');
+    n.textContent = k + 1; b.appendChild(n); b.appendChild(document.createTextNode(t));
+    b.onclick = function () { send({ t: 'emote', k: k }); b.blur(); };
+    $('emotes').appendChild(b);
+  });
+
+  function serverNow() { return Date.now() + (isFinite(offset) ? offset : 0); }
+
+  function toast(text) {
+    var el = $('toast'); el.textContent = text; el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, 2200);
+  }
+
+  function connect() {
+    var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    ws = new WebSocket(proto + location.host + '/ws');
+    ws.onopen = function () {
+      $('dot').className = 'dot'; $('connText').textContent = '연결됨';
+      if (wantJoin) sendJoin();
+    };
+    ws.onmessage = function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'hello') {
+        me = m.id; token = m.token; cooldown = m.cooldown || 250; pushReadyAt = m.pushReadyAt || 0;
+        $('maxP').textContent = m.max;
+        try { if (token) sessionStorage.setItem('g36', JSON.stringify({ token: token, name: myName })); } catch (e) {}
+        $('chatLog').textContent = '';
+        (m.chat || []).forEach(addChat);
+      } else if (m.t === 'chat') {
+        addChat(m);
+      } else if (m.t === 'note') {
+        toast(m.text);
+      } else if (m.t === 'push') {
+        pushReadyAt = m.readyAt;
+      } else if (m.t === 'kill') {
+        var kl = document.createElement('div'); kl.className = 'kill'; kl.textContent = m.killer + ' 님이 ' + m.victim + ' 님을 탈락시켰습니다 (' + m.cause + ')';
+        $('chatLog').appendChild(kl); $('chatLog').scrollTop = $('chatLog').scrollHeight;
+        if (m.kid === me) toast('처치! ' + m.victim + ' 님을 탈락시켰습니다. +3점'); else if (m.vid === me) toast(m.killer + ' 님에게 당했습니다!');
+      } else if (m.t === 'fx') {
+        showFx(m);
+      } else if (m.t === 'emote') {
+        emotes[m.id] = { text: EMOTES[m.k] || '', until: Date.now() + 1800 };
+        setTimeout(render, 1850);
+        render();
+      } else if (m.t === 's') {
+        offset = Math.max(offset, m.now - Date.now());
+        var prevPhase = S && S.phase;
+        if (prevPhase === 'warn' && m.phase !== 'warn') { var bd = $('board'); bd.classList.remove('shake'); void bd.offsetWidth; bd.classList.add('shake'); }
+        S = m;
+        if (S.round !== voteRound) { voteRound = S.round; myVote = -1; }
+        // 관전자로 들어왔다가 로비가 열리면 자동으로 참가
+        if (wantJoin && me === null && S.phase === 'lobby' && prevPhase !== 'lobby') sendJoin();
+        render();
+      }
+    };
+    ws.onclose = function () {
+      $('dot').className = 'dot off'; $('connText').textContent = '재연결 중';
+      setTimeout(connect, 1000);
+    };
+  }
+
+  function addChat(m) {
+    var log = $('chatLog'), row = document.createElement('div'), b = document.createElement('b');
+    row.className = (m.id === me ? 'me' : '') + (m.out ? ' out' : '');
+    b.textContent = m.name;
+    row.appendChild(b); row.appendChild(document.createTextNode(m.text));
+    log.appendChild(row);
+    while (log.childNodes.length > 60) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+  function sysLine(text) {
+    var log = $('chatLog'), row = document.createElement('div');
+    row.className = 'sys'; row.textContent = text;
+    log.appendChild(row);
+    while (log.childNodes.length > 60) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+  // 누군가 스킬을 쓰면: 쓴 사람 위에 말풍선, 영향 범위 칸에 효과, 채팅창에 한 줄
+  function showFx(m) {
+    var until = Date.now() + 1300, label = '', line = '', x, y;
+    function mark(cx, cy, cls) { if (cx >= 0 && cx < 8 && cy >= 0 && cy < 8) fxCells[cy * 8 + cx] = { cls: cls, until: until }; }
+    if (m.kind === 'shield') { label = '방패!'; line = m.name + ' 님의 방패가 불길을 막았습니다.'; mark(m.x, m.y, 'guard'); }
+    else if (m.kind === 'teleport') { label = '순간이동!'; line = m.name + ' 님이 순간이동했습니다.'; mark(m.x, m.y, 'warp'); mark(m.tx, m.ty, 'warp'); }
+    else if (m.kind === 'freeze') {
+      label = '얼음!'; line = m.name + ' 님이 얼음을 썼습니다. ' + m.hit + '명이 얼어붙었습니다.';
+      for (y = m.y - m.r; y <= m.y + m.r; y++) for (x = m.x - m.r; x <= m.x + m.r; x++) mark(x, y, 'ice');
+    }
+    else if (m.kind === 'push') { label = '밀치기!'; line = m.name + ' 님이 ' + m.target + ' 님' + (m.count > 1 ? ' 외 ' + (m.count - 1) + '명' : '') + '을 밀었습니다.'; mark(m.tx, m.ty, 'shove');
+      playAnim(m.id, 'pushing', Math.sign(m.tx - m.x), Math.sign(m.ty - m.y), 400);
+      (m.ids || []).forEach(function (tid) { playAnim(tid, 'hit', null, null, 450); }); }
+    else if (m.kind === 'swap') { label = '자리 바꾸기!'; line = m.name + ' 님이 ' + m.target + ' 님과 자리를 바꿨습니다.'; mark(m.x, m.y, 'swapfx'); mark(m.tx, m.ty, 'swapfx'); }
+    else if (m.kind === 'flame') { label = '화염!'; line = m.name + ' 님이 주변에 불을 질렀습니다.'; }
+    else if (m.kind === 'hot') { label = '폭탄 넘김!'; line = m.name + ' 님이 ' + m.target + ' 님에게 폭탄을 넘겼습니다.'; mark(m.tx, m.ty, 'shove'); }
+    else return;
+    skills[m.id] = { text: label, kind: m.kind, until: Date.now() + 1800 };
+    sysLine(line);
+    setTimeout(render, 1350); setTimeout(render, 1850);
+    render();
+  }
+  function useItem() { send({ t: 'use' }); }
+
+  function sendChat() {
+    var v = $('chatIn').value.trim();
+    if (!v) return;
+    send({ t: 'chat', text: v });
+    $('chatIn').value = '';
+  }
+
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function sendJoin() { send({ t: 'join', name: myName, token: token }); }
+
+  $('joinBtn').onclick = function () {
+    myName = $('nick').value.trim().slice(0, 8);
+    if (!myName) { $('nick').focus(); return; }
+    wantJoin = true; sendJoin();
+    var seen = false; try { seen = sessionStorage.getItem('g36tut') === '1'; } catch (e) {}
+    if (!seen) openTut();
+  };
+  function openTut() { $('tut').hidden = false; $('tutClose').focus(); }
+  function closeTut() { $('tut').hidden = true; try { sessionStorage.setItem('g36tut', '1'); } catch (e) {} }
+  $('tutClose').onclick = closeTut;
+  $('helpBtn').onclick = openTut;
+  $('tut').addEventListener('click', function (e) { if (e.target === $('tut')) closeTut(); });
+  $('nick').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('joinBtn').click(); });
+  $('chatSend').onclick = sendChat;
+  $('chatIn').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { sendChat(); e.preventDefault(); }
+    else if (e.key === 'Escape') $('chatIn').blur();
+  });
+  $('useBtn').onclick = function () { useItem(); $('useBtn').blur(); };
+  $('startBtn').onclick = function () { send({ t: 'start' }); };
+  $('resetBtn').onclick = function () { send({ t: 'resetScores' }); };
+  $('againBtn').onclick = function () { send({ t: 'lobby' }); };
+  $('abortBtn').onclick = function () { send({ t: 'lobby' }); };
+
+  // 유령 투표: 탈락자가 칸을 클릭
+  $('board').addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.cell') : null;
+    if (!el || !isGhost()) return;
+    var i = Number(el.dataset.i);
+    if (S.tiles.indexOf(i) < 0 || S.fall.indexOf(i) >= 0) return;
+    myVote = i; send({ t: 'vote', c: i }); render();
+  });
+
+  var KEYS = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', w: 'U', s: 'D', a: 'L', d: 'R', W: 'U', S: 'D', A: 'L', D: 'R' };
+  window.addEventListener('keydown', function (e) {
+    if (!$('tut').hidden) { if (e.key === 'Escape' || e.key === 'Enter') { closeTut(); e.preventDefault(); } return; }
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (!S || !wantJoin) return;
+    if (e.key === 'Enter' && !$('chatIn').disabled) { $('chatIn').focus(); e.preventDefault(); return; }
+    if (me === null) return;
+    if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) useItem(); return; }
+    if (e.key >= '1' && e.key <= '6' && !e.ctrlKey && !e.metaKey && !e.altKey) { send({ t: 'emote', k: Number(e.key) - 1 }); return; }
+    var d = KEYS[e.key];
+    if (!d) return;
+    e.preventDefault();
+    var t = Date.now();
+    if (t - lastSent < cooldown) return;
+    lastSent = t;
+    send({ t: 'move', d: d, push: e.shiftKey });
+  });
+
+  function pushReady() { return pushReadyAt - serverNow() <= 0; }
+  function show(id, on) { $(id).hidden = !on; }
+  function mine() { if (!S) return null; for (var i = 0; i < S.players.length; i++) if (S.players[i][0] === me) return S.players[i]; return null; }
+  function isGhost() { var m = mine(); return !!(S && m && !m[4] && (S.phase === 'warn' || S.phase === 'settle')); }
+
+  function render() {
+    if (!S) return;
+    var joined = wantJoin;
+    show('entry', !joined);
+    var ended = S.phase === 'ended';
+    show('play', joined && !ended);
+    show('result', joined && ended);
+    if (!joined) return;
+
+    var lobby = S.phase === 'lobby';
+    var isHost = me !== null && S.hostId === me;
+    var list = S.players, my = mine(), alive = 0, i;
+    for (i = 0; i < list.length; i++) if (list[i][4]) alive++;
+
+    $('roundInfo').textContent = lobby ? '로비' : (S.gameNo + '번째 판 · ') + (ended ? '경기 종료 · ' + S.round + '라운드' : '라운드 ' + S.round + ' · 남은 칸 ' + S.tiles.length);
+
+    var chatHome = ended ? $('result').querySelector('aside') : $('play').querySelector('aside');
+    if ($('chatBox').parentNode !== chatHome) chatHome.insertBefore($('chatBox'), ended ? null : $('abortBtn'));
+    $('chatIn').disabled = me === null; $('chatSend').disabled = me === null;
+    show('emotes', !ended && !!my && !!my[4]);
+    if (ended) return renderResult();
+
+    // 격자
+    var ghostView = isGhost();
+    var bombs = {}, items = {}, votes = {}, occ = {}, live = {}, fall = {}, nowMs = Date.now();
+    for (i = 0; i < S.tiles.length; i++) live[S.tiles[i]] = 1;
+    for (i = 0; i < S.fall.length; i++) fall[S.fall[i]] = 1;
+    for (i = 0; i < S.bombs.length; i++) bombs[S.bombs[i]] = 1;
+    for (i = 0; i < S.items.length; i++) items[S.items[i][0]] = S.items[i][1];
+    if (ghostView) for (i = 0; i < S.votes.length; i++) votes[S.votes[i][0]] = S.votes[i][1];
+    for (i = 0; i < list.length; i++) if (list[i][4]) occ[list[i][3] * 8 + list[i][2]] = list[i];
+    $('board').classList.toggle('votable', ghostView);
+    var bcl = $('board').classList;
+    bcl.toggle('sp-dark', S.special === 'dark'); bcl.toggle('sp-wild', S.special === 'wild'); bcl.toggle('sp-confuse', S.special === 'confuse'); bcl.toggle('sp-hot', S.special === 'hot');
+    renderStrip(lobby);
+
+    for (i = 0; i < 64; i++) {
+      var cls = baseCls[i], outside = !live[i];
+      if (outside) cls += ' out';
+      else if (fall[i]) cls += ' fall';
+      else if (bombs[i]) cls += S.phase === 'settle' ? ' boom' : ' bomb';
+      if (fxCells[i] && fxCells[i].until > nowMs && !outside) cls += ' ' + fxCells[i].cls;
+      var el = cells[i];
+      if (el.className !== cls) el.className = cls;
+
+      var gm = S.ghost === i && (bombs[i] || fall[i]) ? 1 : 0;
+      var key = [items[i] || '', votes[i] || 0, myVote === i && ghostView, gm].join('|');
+      if (el.dataset.k === key) continue;
+      el.dataset.k = key; el.textContent = '';
+      if (items[i] && !outside) { var it = document.createElement('div'); it.className = 'item'; it.innerHTML = ICONS[items[i]] || ''; el.appendChild(it); }
+      if (gm) { var g = document.createElement('div'); g.className = 'ghostMark'; g.textContent = '유령'; g.title = '유령들이 투표로 고른 칸'; el.appendChild(g); }
+      if (ghostView && !outside && (votes[i] || myVote === i)) {
+        var v = document.createElement('div'); v.className = 'vote' + (myVote === i ? ' mine' : '');
+        v.textContent = '투표 ' + (votes[i] || 1); el.appendChild(v);
+      }
+    }
+
+    syncActors(list, nowMs);
+
+    // 위쪽 상태 줄과 오른쪽 패널
+    show('lobbyBox', lobby); show('hostBox', lobby);
+    show('statsBox', !lobby); show('countWrap', !lobby);
+    show('abortBtn', !lobby && isHost);
+
+    if (lobby) {
+      $('joined').textContent = list.length;
+      $('gameNoLabel').textContent = S.gameNo ? '· ' + S.gameNo + '판 진행됨' : '';
+      var names = $('names'); names.textContent = '';
+      for (i = 0; i < list.length; i++) {
+        var s = document.createElement('span');
+        s.innerHTML = chSvg(list[i][11], 'mini');
+        s.appendChild(document.createTextNode(list[i][1] + (S.gameNo ? ' ' + list[i][8] + '점' : '') + (list[i][0] === S.hostId ? ' (진행자)' : '')));
+        s.className = (list[i][0] === me ? 'me' : '') + (list[i][5] ? '' : ' off');
+        names.appendChild(s);
+      }
+      $('startBtn').hidden = !isHost;
+      $('startBtn').disabled = list.length < 2;
+      $('startBtn').textContent = S.gameNo ? (S.gameNo + 1) + '번째 판 시작' : '게임 시작';
+      $('resetBtn').hidden = !(isHost && S.gameNo > 0);
+      show('itemRow', false); show('special', false);
+      $('alertTitle').textContent = '로비';
+      $('alertMsg').textContent = me === null ? '정원이 찼습니다. 다음 판을 기다리는 중입니다.' : '판 위에서 이동과 밀치기를 미리 연습해 보세요. 진행자가 시작하면 게임이 시작됩니다.';
+      $('alert').className = 'card';
+      $('hostLabel').textContent = isHost ? (list.length < 2 ? '진행자 전용 · 2명 이상이면 시작할 수 있습니다' : '진행자 전용') : (me === null ? '정원이 찼습니다. 관전합니다.' : '진행자가 시작하기를 기다리는 중');
+      return;
+    }
+
+    $('aliveN').textContent = alive; $('totalN').textContent = list.length; $('bombN').textContent = S.hidden ? S.bombCount : S.bombs.length; $('tileN').textContent = S.tiles.length;
+    var safeN = S.tiles.length - S.fall.length - (S.hidden ? S.bombCount : S.bombs.length);
+    var inv = my && my[4] ? my[9] : [], invKey = inv.join(','), nextI = -1, ii;
+    for (ii = 0; ii < inv.length; ii++) if (inv[ii] !== 'shield') { nextI = ii; break; }
+    show('itemRow', !!(my && my[4]));
+    if ($('itemRow').dataset.k !== invKey) {
+      $('itemRow').dataset.k = invKey;
+      var box = $('itemIcons'); box.textContent = '';
+      for (ii = 0; ii < 5; ii++) {
+        var sp1 = document.createElement('span');
+        if (ii < inv.length) { sp1.innerHTML = ICONS[inv[ii]] || ''; sp1.title = ITEM_NAME[inv[ii]] + ': ' + ITEM_HINT[inv[ii]]; if (ii === nextI) sp1.className = 'next'; }
+        else sp1.className = 'empty';
+        box.appendChild(sp1);
+      }
+      $('itemText').textContent = !inv.length ? '잔디 위에서 주우세요' : nextI >= 0 ? '다음: ' + ITEM_NAME[inv[nextI]] : '방패는 자동 발동';
+      $('useBtn').hidden = nextI < 0;
+    }
+
+    var sp = S.special && SPECIAL[S.special];
+    show('special', !!sp); if (sp) $('special').textContent = sp;
+
+    var msg = '', kind = '';
+    if (!my) {
+      msg = '관전 중입니다. 다음 판부터 참가합니다.';
+    } else if (!my[4]) {
+      msg = myVote >= 0 ? '투표했습니다. 가장 많은 표를 받은 칸이 다음 불구덩이가 됩니다.' : '유령이 됐습니다. 다음에 불구덩이로 만들 칸을 클릭해 투표하세요.';
+      kind = 'ghost';
+    } else if (S.phase === 'settle') {
+      msg = S.rematch ? '전원 동시 탈락! 같은 인원으로 재대결합니다.' : S.lastDead.length ? S.lastDead.length + '명 탈락. 살아남았습니다.' : '아무도 탈락하지 않았습니다.';
+    } else {
+      var mi = my[3] * 8 + my[2];
+      var onFall = !!fall[mi];
+      if (S.carrier === me) { msg = '폭탄을 들고 있습니다! 다른 사람 쪽으로 움직여 부딪히면 넘어갑니다.'; kind = 'danger'; }
+      else if (my[7]) { msg = '얼어붙었습니다! 잠시 움직일 수 없습니다.'; kind = 'warn'; }
+      else if (onFall) { msg = '내 칸이 갈라졌습니다. 곧 사라지니 잔디 칸으로 이동하세요.'; kind = 'danger'; }
+      else if (S.hidden) { msg = '불구덩이가 숨었습니다. 위치를 기억해 피하세요.'; kind = 'warn'; }
+      else if (bombs[mi]) { msg = my[6] ? '내 발밑이 불구덩이입니다. 방패가 한 번 막아 주지만, 피하면 방패를 아낄 수 있습니다.' : '내 발밑이 불구덩이입니다. 잔디 칸으로 이동하세요.'; kind = 'danger'; }
+      else if (safeN < alive) { msg = '지금은 안전합니다. 하지만 안전한 칸이 사람 수보다 적으니 자리를 지키세요.'; kind = 'warn'; }
+      else msg = '지금 칸은 안전합니다.';
+    }
+    $('alertTitle').textContent = S.phase === 'settle' ? '다음 라운드까지' : '폭발까지';
+    $('alertMsg').textContent = msg;
+    $('alert').className = 'card' + (kind ? ' ' + kind : '');
+  }
+
+  // 캐릭터 층: 플레이어마다 요소를 하나씩 유지하고 위치만 바꿔 미끄러지듯 움직이게 합니다
+  function syncActors(list, nowMs) {
+    var cs = cells[0].offsetWidth, seen = {}, i;
+    actorLayer.style.setProperty('--cs', cs + 'px');
+    for (i = 0; i < list.length; i++) {
+      var p = list[i];
+      if (!p[4]) continue;
+      var id = p[0], a = actors[id];
+      seen[id] = 1;
+      if (!a || a.look !== p[11]) {
+        if (a) a.el.remove();
+        var el = document.createElement('div'); el.className = 'actor jump';
+        el.innerHTML = '<div class="hands"><svg viewBox="0 0 16 26" aria-hidden="true"><path d="M0 7h9M0 19h9" stroke="#3A2A20" stroke-width="5.5" stroke-linecap="round"/><path d="M0 7h9M0 19h9" stroke="' + CHC[p[11]] + '" stroke-width="3" stroke-linecap="round"/><circle cx="11.500" cy="7" r="4.500" fill="' + CHC[p[11]] + '" stroke="#3A2A20" stroke-width="1.800"/><circle cx="11.500" cy="19" r="4.500" fill="' + CHC[p[11]] + '" stroke="#3A2A20" stroke-width="1.800"/></svg></div><div class="inner">' + chSvg(p[11]) + '</div><span class="tag"></span><div class="dyn"></div>';
+        actorLayer.appendChild(el);
+        a = actors[id] = { el: el, x: -9, y: -9, look: p[11], k: '' };
+      }
+      var cell = cells[p[3] * 8 + p[2]];
+      var isMe = id === me, hot = S.carrier === id, rdy = isMe && pushReady();
+      var sk = skills[id] && skills[id].until > nowMs ? skills[id] : null, em = emotes[id] && emotes[id].until > nowMs ? emotes[id].text : '';
+      var far = Math.abs(a.x - p[2]) + Math.abs(a.y - p[3]) > 1;
+      var cls = 'actor' + (far ? ' jump' : '') + (isMe ? ' me' : '') + (p[5] ? '' : ' gone') + (p[6] ? ' shield' : '') + (p[7] ? ' frozen' : '') + (hot ? ' hot' : '') + (a.el.classList.contains('pushing') ? ' pushing' : '') + (a.el.classList.contains('hit') ? ' hit' : '');
+      if (a.el.className !== cls) a.el.className = cls;
+      a.el.style.width = a.el.style.height = cs + 'px';
+      a.el.style.transform = 'translate(' + cell.offsetLeft + 'px,' + cell.offsetTop + 'px)';
+      a.el.style.zIndex = isMe ? 3 : (sk || em ? 2 : 1);
+      a.x = p[2]; a.y = p[3];
+      var key = [isMe, p[1], p[9].join(','), hot, rdy, sk ? sk.text : '', em].join('|');
+      if (a.k === key) continue;
+      a.k = key;
+      a.el.title = p[1] + ' · ' + CHN[Math.floor(p[11] / 3)];
+      a.el.querySelector('.tag').textContent = isMe ? '나' : p[1].slice(0, 3);
+      var dyn = a.el.querySelector('.dyn'); dyn.textContent = '';
+      if (p[9].length && ICONS[p[9][0]]) {
+        var hd = document.createElement('div'); hd.className = 'held'; hd.innerHTML = ICONS[p[9][0]];
+        if (p[9].length > 1) { var cn = document.createElement('span'); cn.className = 'cnt'; cn.textContent = p[9].length; hd.appendChild(cn); }
+        dyn.appendChild(hd);
+      }
+      if (hot) { var bt = document.createElement('div'); bt.className = 'bombTag'; bt.textContent = '폭탄'; dyn.appendChild(bt); }
+      else if (rdy && !sk && !em) { var rd = document.createElement('div'); rd.className = 'ready'; rd.textContent = '밀기 OK'; dyn.appendChild(rd); }
+      if (sk) { var sb = document.createElement('div'); sb.className = 'bubble skill k-' + sk.kind; sb.textContent = sk.text; dyn.appendChild(sb); }
+      else if (em) { var bub = document.createElement('div'); bub.className = 'bubble'; bub.textContent = em; dyn.appendChild(bub); }
+    }
+    Object.keys(actors).forEach(function (id) {
+      if (seen[id]) return;
+      var gone = actors[id].el; delete actors[id];
+      gone.classList.add('dying');
+      setTimeout(function () { gone.remove(); }, 400);
+    });
+  }
+  // 한 번 재생하고 끝나는 동작(밀기, 밀림)
+  function playAnim(id, cls, dx, dy, ms) {
+    var a = actors[id]; if (!a) return;
+    var el = a.el;
+    if (dx !== null) {
+      el.style.setProperty('--dx', dx); el.style.setProperty('--dy', dy);
+      el.querySelector('.hands').style.transform = 'rotate(' + (dx > 0 ? 0 : dx < 0 ? 180 : dy > 0 ? 90 : 270) + 'deg)';
+    }
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    if (cls === 'hit') { var o = document.createElement('div'); o.className = 'oops'; o.textContent = '!'; el.appendChild(o); setTimeout(function () { o.remove(); }, ms); }
+    setTimeout(function () { el.classList.remove(cls); }, ms);
+  }
+
+  // 판 위쪽 띠: 특수 라운드 시작과 예고를 크게 알립니다
+  function setStrip(cls, tag, title, desc) {
+    var st = $('strip');
+    if (st.className !== cls) st.className = cls;
+    var k = tag + '|' + title + '|' + desc;
+    if (st.dataset.k === k) return;
+    st.dataset.k = k; st.textContent = '';
+    if (tag) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = tag; st.appendChild(t); }
+    if (title) { var b = document.createElement('b'); b.textContent = title; st.appendChild(b); }
+    st.appendChild(document.createTextNode(desc));
+  }
+  function renderStrip(lobby) {
+    if (lobby) return setStrip('', '', '', '로비 · 진행자가 시작하면 이 자리에 라운드 안내가 나옵니다.');
+    if (S.special) {
+      setStrip('sp ' + S.special, '특수 라운드', SP_NAME[S.special] + '!', SP_DESC[S.special]);
+      var key = S.gameNo + ':' + S.round;
+      if (announced !== key) { announced = key; toast('특수 라운드: ' + SP_NAME[S.special] + '! ' + SP_DESC[S.special]); }
+    } else if (S.phase === 'settle' && (S.round + 1) % 2 === 0) {
+      setStrip('next', '예고', '다음은 특수 라운드', '암전·들불·혼란·폭탄 돌리기 중 하나가 걸립니다.');
+    } else {
+      setStrip('', '', '라운드 ' + S.round, '일반 라운드 · 짝수 라운드마다 특수 라운드가 옵니다.');
+    }
+  }
+
+  function renderResult() {
+    var r = S.ranking || [], win = r[0], i, j;
+    $('winTitle').textContent = S.gameNo + '번째 판 · 최후의 1인';
+    if (win) {
+      var wp = null; for (i = 0; i < S.players.length; i++) if (S.players[i][0] === win.id) wp = S.players[i];
+      $('winAv').innerHTML = chSvg(wp ? wp[11] : 0);
+      $('winName').textContent = win.name + ' 우승';
+      $('winSub').textContent = S.round + '라운드 동안 ' + win.moves + '칸을 이동했습니다.';
+    }
+    var body = $('rankBody'); body.textContent = '';
+    var myRec = '관전';
+    for (i = 0; i < r.length; i++) {
+      var tr = document.createElement('tr'), row = r[i];
+      if (row.id === me) { tr.className = 'me'; myRec = (row.rank === 1 ? '1위 · 우승' : row.rank + '위 · ' + row.round + '라운드에서 탈락') + ' · +' + row.pts + '점'; }
+      var vals = [row.rank, row.name, row.rank === 1 ? '우승' : row.round, row.cause || '-', row.kills || 0, '+' + row.pts, row.total];
+      for (j = 0; j < vals.length; j++) { var td = document.createElement('td'); td.textContent = vals[j]; tr.appendChild(td); }
+      body.appendChild(tr);
+    }
+    $('myRec').textContent = myRec;
+    // 누적 순위 상위 5명
+    var tot = r.slice().sort(function (a, b) { return b.total - a.total; }).slice(0, 5), ol = $('totalsList');
+    ol.textContent = '';
+    $('totalsLabel').textContent = '누적 순위 (' + S.gameNo + '판 합계)';
+    for (i = 0; i < tot.length; i++) { var li = document.createElement('li'); li.textContent = tot[i].name + ' · ' + tot[i].total + '점'; ol.appendChild(li); }
+    var isHost = me !== null && S.hostId === me;
+    $('againBtn').hidden = !isHost; $('againWait').hidden = isHost;
+  }
+
+  // 카운트다운과 밀치기 대기: 서버 시각 기준
+  function tick() {
+    if (S) {
+      if (S.endsAt && (S.phase === 'warn' || S.phase === 'settle')) {
+        var left = Math.max(0, S.endsAt - serverNow());
+        $('count').textContent = Math.ceil(left / 1000);
+        $('board').classList.toggle('hot', S.phase === 'warn' && left < 2000);
+      }
+      var wait = pushReadyAt - serverNow();
+      $('pushState').textContent = wait > 0 ? Math.ceil(wait / 1000) + '초' : '준비됨';
+      $('pushState').style.color = wait > 0 ? '#A3A9B8' : '#8EE28A';
+      if ((wait <= 0) !== wasReady) { wasReady = wait <= 0; render(); }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  connect();
+  tick();
+})();
+</script>
+</body>
+</html>
