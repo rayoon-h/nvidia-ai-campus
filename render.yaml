@@ -10,3 +10,13 @@ services:
     buildCommand: npm install
     startCommand: node server/index.js
     healthCheckPath: /
+  # 회장님의 유언장 — 3~6명이 실시간으로 하는 막장 드라마 주사위 배틀
+  - type: web
+    name: will-dice
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: games/will-dice
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz

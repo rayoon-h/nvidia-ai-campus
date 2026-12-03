@@ -1,0 +1,14 @@
+{
+  "name": "will-dice",
+  "version": "1.0.0",
+  "description": "회장님의 유언장 - 실시간 멀티플레이 막장 드라마 주사위 배틀",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "sim": "node test/sim.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "private": true
+}

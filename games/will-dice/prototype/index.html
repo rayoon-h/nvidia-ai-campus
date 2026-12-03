@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회장님의 유언장 - 플레이 프로토타입</title>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#15110E;--panel:#201A15;--panel2:#1B1612;--line:#3A3027;--text:#F2EADB;--mute:#B5A78F;--gold:#D4AF5A;--red:#E0564A;--pink:#F4A79F;--blue:#9CC7E8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif}
+button,input{font-family:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.5}
+.serif{font-family:'Nanum Myeongjo',serif;font-weight:800}
+#app{height:100%;min-height:680px;min-width:1080px;display:flex}
+#app.final{--bg:#1A0F0D;--panel:#261714;--panel2:#20130F;--line:#4A2A24;background:var(--bg)}
+#left{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+#screen{position:absolute;inset:0;overflow:auto;background:var(--bg);z-index:5}
+#battle{flex:1;min-height:0;display:flex;flex-direction:column}
+#top{height:60px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line)}
+#stage{flex:1;min-height:0;padding:12px 20px 12px 24px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+#chat{width:340px;flex-shrink:0;border-left:1px solid var(--line);background:var(--panel2);display:flex;flex-direction:column}
+#chatlog{flex:1;min-height:0;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.5}
+#bottom{height:190px;flex-shrink:0;border-top:1px solid var(--line);background:var(--panel2);padding:14px 24px;display:flex;align-items:center;gap:20px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:11px;color:var(--text);display:flex;flex-direction:column;gap:6px;min-height:196px}
+.card.sel{border-color:var(--gold);background:#2A2219}
+.av{width:40px;height:40px;border-radius:50%;background:var(--line);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:18px;flex-shrink:0}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--text);border-radius:3px;transition:width .4s}
+.center{flex:1;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 24px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#app.final .center{border:2px solid #7A2A22}
+#banner{min-height:24px;font-size:15px;font-weight:700;color:var(--gold);text-align:center}
+.die{display:inline-grid;grid-template-columns:repeat(3,1fr);place-items:center;width:44px;height:44px;padding:6px;border-radius:9px;background:var(--text);color:#15110E;flex-shrink:0}
+.die.gold{background:var(--gold)}
+.die.big{width:84px;height:84px;padding:11px;border-radius:15px}
+.die.sm{width:26px;height:26px;padding:3px;border-radius:5px}
+.die.md{width:36px;height:36px;padding:5px;border-radius:7px}
+.rollbox{margin-top:auto;border-top:1px solid var(--line);padding-top:7px;display:flex;flex-direction:column;gap:5px;min-height:74px}
+.rollbox.old{opacity:.4}
+.die i{width:64%;aspect-ratio:1;border-radius:50%}
+.die i.on{background:currentColor}
+.tray{width:100%;height:106px;background:var(--panel);border:1px dashed var(--gold);border-radius:10px;color:var(--text);display:flex;align-items:center;justify-content:center;gap:14px;font-size:15px}
+.tray.live{border:2px solid var(--gold);background:#2A2219;animation:pulse 1s infinite;font-size:17px}
+.tray.shake .die{animation:shake .12s infinite}
+@keyframes shake{0%{transform:translate(2px,-3px) rotate(-8deg)}50%{transform:translate(-3px,2px) rotate(9deg)}100%{transform:translate(2px,3px) rotate(-5deg)}}
+.step{display:flex;flex-direction:column;gap:6px;min-width:0;opacity:.45;transition:opacity .2s}
+.step.now{opacity:1}
+.slabel{font-size:13px;color:var(--mute)}
+.slabel .n{display:inline-block;background:var(--line);color:var(--text);border-radius:12px;padding:2px 10px;font-weight:700;margin-right:6px}
+.step.now .slabel .n{background:var(--gold);color:#15110E}
+.act{flex:1;min-width:0;height:72px;border-radius:8px;font-size:16px;line-height:1.25;padding:0 4px;font-weight:700;border:none;color:#15110E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.act small{font-size:11.5px;font-weight:500}
+.act.atk{background:#E0564A}
+.act.lob{background:#D4AF5A}
+.act.exp{background:#B79AE8}
+.act.on{outline:3px solid #fff;outline-offset:2px}
+.act.off{opacity:.35}
+.mini{height:34px;padding:0 10px;background:transparent;border:1px solid var(--mute);border-radius:6px;color:var(--text);font-size:12px;white-space:nowrap}
+.mini.on{background:var(--gold);color:#15110E;border-color:var(--gold);font-weight:700}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(212,175,90,.35)}50%{box-shadow:0 0 0 10px rgba(212,175,90,.12)}}
+.item{height:44px;background:var(--panel);border:1px solid var(--gold);border-radius:6px;color:var(--text);font-size:13px;font-weight:700}
+.item.on{background:var(--gold);color:#15110E}
+.msg b{display:block;font-size:12px}
+.msg span{display:inline-block;background:#2A2219;border-radius:4px 12px 12px 12px;padding:6px 11px}
+.msg.me{align-self:flex-end}.msg.me span{background:var(--gold);color:#15110E;border-radius:12px 4px 12px 12px}
+.sys{align-self:stretch;font-size:13px;color:var(--mute);border-left:2px solid var(--line);padding-left:10px}
+.sys.big{color:var(--pink);border-color:#7A2A22;font-weight:700}
+.sys.good{color:var(--blue);border-color:var(--blue);font-weight:700}
+#overlay{position:absolute;inset:0;z-index:4;background:rgba(10,8,6,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;overflow:auto}
+.cta{height:54px;padding:0 34px;background:var(--gold);border:none;border-radius:6px;color:#15110E;font-size:18px;font-weight:700}
+.wrap{max-width:1160px;margin:0 auto;padding:30px 36px}
+.tut{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;font-size:14px;line-height:1.7}
+.box h3{margin:0 0 6px;font-size:17px;color:var(--gold)}
+.box ol,.box ul{margin:0;padding-left:18px}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pcard{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:12px;color:var(--text);display:flex;gap:12px;align-items:flex-start}
+.pcard:hover,.pcard:focus-visible,.pcard.on{border-color:var(--gold);background:#2A2219}
+.crit{background:#2A1512;border:1px solid #7A2A22;border-radius:10px;padding:14px 20px;text-align:left;font-size:14px;line-height:1.7}
+.tbl{border-collapse:collapse;font-size:14px;text-align:left}
+.tbl td,.tbl th{padding:6px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{color:var(--mute);font-weight:500;font-size:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="left">
+<div id="screen"></div>
+<div id="battle" hidden>
+<div id="top"></div>
+<div id="stage"></div>
+<div id="bottom"></div>
+</div>
+<div id="overlay" hidden></div>
+</div>
+<div id="chat" hidden>
+<div style="padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:700">가족 단톡방</span><span style="font-size:12px;color:var(--mute)">진행 기록도 여기에</span></div>
+<div id="chatlog" aria-live="polite"></div>
+<div id="quick" style="padding:0 18px 8px;display:flex;gap:6px"></div>
+<form id="chatform" style="padding:0 18px 14px;display:flex;gap:8px">
+<input id="chatin" aria-label="메시지 입력" placeholder="메시지 입력" autocomplete="off" maxlength="60" style="flex:1;min-width:0;height:46px;background:var(--bg);border:1px solid #5A4C3D;border-radius:6px;padding:0 12px;color:var(--text);font-size:15px">
+<button class="cta" style="height:46px;padding:0 16px;font-size:15px">전송</button>
+</form>
+</div>
+</div>
+<script>
+/* ================= 게임 엔진 (화면과 무관) ================= */
+const R = n => Math.floor(Math.random() * n);
+const d6 = () => 1 + R(6);
+const sum = a => a.reduce((x, y) => x + y, 0);
+const CAP = 150, ACT1_ROUNDS = 3;
+
+const CH = [
+  { id: 'son', name: '장남', ini: '장', hp: 100, dice: 2, rule: '같은 눈이면 합 × 4 (김치 싸대기)', secrets: ['회사 돈을 횡령했다', '본부장 자리는 낙하산이다', '회장님 도장을 몰래 판 적이 있다'],
+    atk: d => (d.length >= 2 && d.every(x => x === d[0])) ? { dmg: sum(d) * 4, note: '김치 싸대기!' } : { dmg: sum(d) } },
+  { id: 'sis', name: '장녀', ini: '녀', hp: 80, dice: 2, rule: '맞을 때마다 주사위 +1 (최대 4개), 공격하면 초기화', secrets: ['전남편이 경쟁사 대표다', '지분을 이미 담보로 잡혔다', '네 번째 결혼을 준비 중이다'],
+    atk: d => ({ dmg: sum(d) }) },
+  { id: 'inlaw', name: '데릴사위', ini: '사', hp: 70, dice: 2, rule: '홀짝이 다르면 큰 눈만. 같으면 2개 더 굴려 조합 (두 쌍 50, 트리플 30, 올킬 75)', secrets: ['이혼 서류를 준비 중이다', '경쟁사에서 스카우트 제안을 받았다', '장인어른 험담을 일기에 적어 왔다'],
+    atk: (d, c) => {
+      if (d.length < 2) return { dmg: d[0] };
+      if (d[0] % 2 !== d[1] % 2) return { dmg: Math.max(d[0], d[1]) };
+      c.more(); c.more();
+      const cnt = {}; d.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+      const v = Object.values(cnt).sort((a, b) => b - a);
+      if (v[0] >= 4) return { dmg: 75, note: '일격필살!' };
+      if (v[0] === 3) return { dmg: 30, note: '트리플' };
+      if (v[0] === 2 && v[1] === 2) return { dmg: 50, note: '두 쌍!' };
+      return { dmg: sum(d), note: '한 번 더!' };
+    } },
+  { id: 'step', name: '새어머니', ini: '새', hp: 70, dice: 2, rule: '두 눈의 차 × 5. 6과 1이면 혼인신고서 (30 + 금고 20)', secrets: ['혼인신고를 하지 않았다', '회장님보다 변호사와 더 친하다', '나이를 다섯 살 속였다'],
+    atk: d => {
+      if (d.length < 2) return { dmg: d[0] };
+      const mx = Math.max(...d), mn = Math.min(...d);
+      if (mx === 6 && mn === 1) return { dmg: 30, vault: 20, note: '혼인신고서!' };
+      if (mx === mn) return { dmg: sum(d) };
+      return { dmg: (mx - mn) * 5 };
+    } },
+  { id: 'dil', name: '둘째 며느리', ini: '며', hp: 60, dice: 2, rule: '낮은 눈(1, 2)은 자동으로 다시 굴림. 합 4 이하면 눈물 연기로 받는 공격 무효', secrets: ['변호사와 대학 동기다', '눈물은 전부 안약이다', '시댁 단톡방을 캡처해 모아 왔다'],
+    atk: (d, c) => {
+      const i = d.indexOf(Math.min(...d));
+      if (d[i] < 3) d[i] = c.re();
+      const s = sum(d);
+      return s <= 4 ? { dmg: s, tears: true, note: '눈물 연기' } : { dmg: s };
+    } },
+  { id: 'young', name: '막내딸', ini: '막', hp: 60, dice: 1, rule: '눈 × 3. 6이면 계속 굴림, 1이 나오면 도박 빚 −10', secrets: ['유학을 간 적이 없다', '등록금으로 코인을 샀다', '졸업장은 포토샵이다'],
+    atk: (d, c) => {
+      let n = 0;
+      while (d[d.length - 1] === 6 && n < 4) { c.more(); n++; }
+      const one = d.includes(1);
+      return { dmg: sum(d) * 3, self: one ? 10 : 0, note: n ? '6! 계속 굴린다' : (one ? '도박 빚…' : '') };
+    } },
+  { id: 'hidden', name: '숨겨둔 자식', ini: '숨', hp: 50, dice: 3, rule: '6·6·6은 100, 1·1·1은 즉시 0. 모두 홀/짝이면 합 × 2, 연속이면 45, 그 외 최고 눈', secrets: ['사실 쌍둥이다', '유전자 검사를 한 번도 받지 않았다', '회장님 얼굴을 오늘 처음 봤다'],
+    atk: d => {
+      if (d.length !== 3) return { dmg: sum(d) };
+      const a = d[0];
+      if (d.every(x => x === a)) {
+        if (a === 6) return { dmg: 100, note: '친자 확인 완료!' };
+        if (a === 1) return { dmg: 0, selfKill: true, note: '유전자 불일치…' };
+        if (a === 2 || a === 4) return { dmg: 0, self: 25, note: 'FAIL' };
+        return { dmg: 25 };
+      }
+      if (d.every(x => x % 2 === a % 2)) return { dmg: sum(d) * 2 };
+      const s = [...d].sort((x, y) => x - y);
+      if (s[1] === s[0] + 1 && s[2] === s[1] + 1) return { dmg: 45, note: '연속!' };
+      return { dmg: Math.max(...d) };
+    } },
+  { id: 'maid', name: '가정부', ini: '가', hp: 40, dice: 4, rule: '낮은 눈 2개의 합 × 2. 1이 3번 쌓이면 대상의 주사위 1개 영구 압수', secrets: ['모두의 비밀을 알고 있다', '금고 비밀번호를 안다', '사실 회장님의 첫사랑이다'],
+    atk: d => { const s = [...d].sort((x, y) => x - y); return { dmg: (s[0] + (s[1] || 0)) * 2, ones: d.filter(x => x === 1).length }; } },
+  { id: 'dog', name: '뭉치', ini: '뭉', hp: 30, dice: 1, rule: '눈 × 5. 멍.', secrets: ['유언장에 이름이 있다', '유언장을 한 번 물어뜯었다', '사실 옆집 개다'],
+    atk: d => ({ dmg: d[0] * 5, note: '멍!' }) }
+];
+const ITEMS = {
+  kim: { name: '김치', desc: '이번 공격 +10' },
+  sec: { name: '출생의 비밀', desc: '대상 주사위 −1개' },
+  dna: { name: '유전자 검사서', desc: '이번에 받는 공격 반사' }
+};
+/* 회장님의 심사 기준: 판마다 하나가 무작위로 정해진다 */
+const CRIT = [
+  { id: 'coward', title: '비겁한 놈이 제일 싫다', bad: '지분이 가장 적은 사람을 공격', good: '지분이 가장 많은 사람을 공격', tip: '약한 사람은 건드리지 말고, 제일 부자에게 덤비세요.' },
+  { id: 'flatter', title: '제 밥그릇만 챙기는 놈이 제일 싫다', bad: '내 지분 채우기', good: '맞고소 (서로를 공격해 정면 승부)', tip: '지분 채우기는 참고, 나를 노리는 사람과 맞붙으세요.' },
+  { id: 'gang', title: '떼로 덤비는 놈이 제일 싫다', bad: '둘 이상이 같은 사람을 공격 (가담자 전원)', good: '아무도 안 노리는 사람을 혼자 공격', tip: '남들이 안 칠 것 같은 사람을 고르세요.' },
+  { id: 'back', title: '뒤통수치는 놈이 제일 싫다', bad: '아이템 사용, 나를 때린 적 없는 사람을 공격 (2라운드부터)', good: '나를 가장 많이 때린 원수를 공격', tip: '아이템은 넣어 두고, 맞은 만큼만 되갚으세요.' }
+];
+let G = null;
+
+function newGame(list) {
+  G = { vault: 100, round: 1, act: 1, gold: d6(), crit: CRIT[R(CRIT.length)], over: false, verdict: null,
+    players: list.map((x, i) => { const ch = CH.find(c => c.id === x.ch); return { idx: i, ch, n: x.nick, secret: ch.secrets[R(ch.secrets.length)], hp: ch.hp, bot: i > 0, items: [], gw: 0, gwLog: [], from: {}, flags: {}, pick: {}, diceLost: 0, bonusDice: 0, ledger: 0, roll: null }; }) };
+  return G;
+}
+const act = () => G.players.filter(p => !p.mourner);
+const alive = () => act().filter(p => p.hp > 0);
+function gain(p, n) { const g = Math.max(0, Math.min(n, CAP - p.hp)); p.hp += g; return g; }
+function fromVault(p, n) { const g = Math.max(0, Math.min(n, G.vault, CAP - p.hp)); G.vault -= g; p.hp += g; return g; }
+function nemesis(p) { let b = -1, m = 0; for (const k in p.from) if (p.from[k] > m) { m = p.from[k]; b = +k; } return b; }
+/* 괘씸 점수 기록. 1막에서는 조용히 쌓이고, 마지막 한 판에서는 2배로 공개된다 */
+function mark(p, n, why, ev, flat) {
+  const v = (G.act === 2 && !flat) ? n * 2 : n;
+  p.gw += v; p.gwLog.push({ r: G.act === 2 ? '마지막 판' : 'R' + G.round, why, v });
+  if (G.act === 2) ev(`회장님: "${p.n}, ${why}." ${v > 0 ? '괘씸 +' + v : '기특 ' + v}`, v > 0 ? 'big' : 'good');
+}
+
+function rollFor(p) {
+  const die = () => d6();
+  const n = Math.max(1, p.ch.dice + p.bonusDice - p.diceLost - (p.flags.minus ? 1 : 0));
+  const dice = []; for (let i = 0; i < n; i++) dice.push(die(i));
+  const baseSum = sum(dice);
+  const res = Object.assign({ dmg: 0, note: '', self: 0, selfKill: false, tears: false, vault: 0, ones: 0 },
+    p.ch.atk(dice, { more: () => { const r = die(9); dice.push(r); return r; }, re: () => die(9) }));
+  res.dice = dice; res.baseSum = baseSum;
+  return res;
+}
+
+function botPick(p) {
+  const others = alive().filter(o => o !== p);
+  const pick = { action: 'atk', target: null, item: null };
+  const nem = nemesis(p), c = G.crit.id;
+  if (!others.length) { p.pick = { action: 'lob', target: null, item: null }; return; }
+  if (G.act === 2 && R(100) < 65) {
+    /* 마지막 판: 기준을 알게 된 봇은 대체로 얌전해진다 */
+    const rich = [...others].sort((a, b) => b.hp - a.hp)[0];
+    if (c === 'coward') pick.target = rich.idx;
+    else if (c === 'back') { if (nem >= 0 && others.some(o => o.idx === nem)) pick.target = nem; else pick.action = 'lob'; }
+    else pick.target = others[R(others.length)].idx;
+    p.pick = pick; return;
+  }
+  if (p.hp < 30 && G.vault >= 10 && R(100) < 60) pick.action = 'lob';
+  const hid = others.filter(o => !o.revealed);
+  if (!p.expUsed && hid.length && pick.action === 'atk' && R(100) < 14) { p.pick = { action: 'exp', target: hid.sort((a, b) => b.hp - a.hp)[0].idx, item: null }; return; }
+  const w = others.map(o => o.hp + (o.idx === nem ? 40 : 0) + 10);
+  let r = R(sum(w) || 1), t = others[0];
+  for (let i = 0; i < others.length; i++) { if (r < w[i]) { t = others[i]; break; } r -= w[i]; }
+  pick.target = t.idx;
+  if (p.items.length && R(100) < 50) pick.item = p.items[0];
+  p.pick = pick;
+}
+
+function applyItems(ev) {
+  for (const p of act()) {
+    const it = p.pick.item; if (!it || !p.items.includes(it) || p.hp <= 0 || p.flags.cancel) continue;
+    const t = typeof p.pick.target === 'number' ? G.players[p.pick.target] : null;
+    if (it === 'sec' && (!t || t.mourner)) continue;
+    if (it === 'kim' && p.pick.action !== 'atk') continue;
+    p.items.splice(p.items.indexOf(it), 1);
+    if (it === 'kim') { p.flags.kim = true; ev(`${p.n}, 김치를 집어 들었다. 이번 공격 +10.`); }
+    if (it === 'sec') { t.flags.minus = true; ev(`${p.n}: ${t.n}의 출생의 비밀을 흘렸다. 주사위 −1개.`); }
+    if (it === 'dna') { p.flags.reflect = true; ev(`${p.n}, 유전자 검사서를 꺼내 들었다.`); }
+    if (G.crit.id === 'back') mark(p, 2, '아이템으로 뒤통수를 쳤다', ev);
+  }
+}
+/* 비밀 폭로: 가장 먼저 판정된다. 당한 사람은 이번 라운드에 아무것도 못 한다 */
+function exposures(ev) {
+  const list = act().filter(p => p.hp > 0 && p.pick.action === 'exp' && !p.expUsed && typeof p.pick.target === 'number')
+    .map(p => ({ a: p, t: G.players[p.pick.target] })).filter(k => !k.t.mourner && k.t.hp > 0 && !k.t.revealed && k.t !== k.a);
+  for (const k of list) {
+    k.a.expUsed = true; k.a.exposing = k.t.idx;
+    if (k.t.pick.action !== 'exp' || !list.some(x => x.a === k.t)) k.t.flags.cancel = true;
+    k.t.flags.shock = true;
+  }
+  for (const k of list) {
+    if (!k.t.revealed) { k.t.revealed = true; ev(`뚜둥. ${k.a.n}의 폭로! ${k.t.n}의 비밀: "${k.t.secret}". ${k.t.n}, 충격으로 이번 라운드 참여 불가.`, 'big'); }
+    else ev(`${k.a.n}도 ${k.t.n}의 비밀을 떠들었다.`);
+    mark(k.a, 3, '남의 비밀을 폭로했다', ev);
+  }
+}
+function doRolls(ev) {
+  for (const p of act()) {
+    p.roll = null;
+    if (p.hp <= 0 || p.flags.cancel) continue;
+    const r = p.roll = rollFor(p);
+    if (r.dice.includes(G.gold)) { const g = fromVault(p, G.gold * 3); if (g) ev(`${p.n}, 조항 적중! 금고에서 +${g}.`); }
+    if (r.baseSum === 7 && p.items.length < 2) { const k = Object.keys(ITEMS)[R(3)]; p.items.push(k); ev(`${p.n}, 합이 7! 아이템 "${ITEMS[k].name}" 획득.`); }
+    if (r.vault) { const g = fromVault(p, r.vault); if (g) ev(`${p.n}: ${r.note} 금고에서 +${g}.`); }
+    if (r.selfKill) { p.hp = 0; ev(`${p.n}: 1·1·1. ${r.note} 지분이 0이 됐다.`, 'big'); }
+    else if (r.self) { p.hp = Math.max(0, p.hp - r.self); ev(`${p.n}: ${r.note} 스스로 −${r.self}.`); }
+  }
+}
+function hit(a, t, dmg, ev) {
+  if (dmg <= 0) { ev(`${a.n}의 공격은 빗나갔다.`); return; }
+  if (t.roll && t.roll.tears) { ev(`${t.n}의 눈물 연기. ${a.n}의 고소장이 무효가 됐다.`); return; }
+  let victim = t, gainer = a, reflected = false;
+  if (t.flags.reflect) { t.flags.reflect = false; victim = a; gainer = t; reflected = true; }
+  const actual = Math.min(dmg, victim.hp);
+  victim.hp -= actual;
+  const got = gain(gainer, Math.floor(actual / 2));
+  G.vault += actual - got;
+  victim.from[gainer.idx] = (victim.from[gainer.idx] || 0) + actual;
+  if (victim.ch.id === 'sis') victim.bonusDice = Math.min(2, victim.bonusDice + 1);
+  const note = a.roll && a.roll.note ? ` ${a.roll.note}` : '';
+  if (reflected) ev(`유전자 검사서 반사! ${a.n}, 자기 고소장에 −${actual}.`, 'big');
+  else ev(`${a.n} → ${t.n} 고소장!${note} 지분 ${actual} 증발.`, actual >= 20 ? 'big' : '');
+  if (!reflected && a.ch.id === 'maid' && a.roll.ones) {
+    a.ledger += a.roll.ones;
+    if (a.ledger >= 3) { a.ledger -= 3; t.diceLost++; ev(`${a.n}의 비밀 장부 완성. ${t.n}의 주사위 1개 영구 압수.`, 'big'); }
+  }
+}
+function familyAttacks(ev) {
+  const c = G.crit.id;
+  const atks = act().filter(p => p.roll && p.hp > 0 && p.pick.action === 'atk' && typeof p.pick.target === 'number').map(a => {
+    const t = G.players[a.pick.target];
+    if (a.ch.id === 'sis') a.bonusDice = 0;
+    return { a, t, dmg: a.roll.dmg + (a.flags.kim ? 10 : 0) + (a.comeback ? 3 : 0) + (nemesis(a) === t.idx ? 5 : 0) + (a.ch.id === t.ch.id ? 5 : 0) };
+  }).filter(k => !k.t.mourner && k.t.hp0 > 0);
+  const cnt = {}; atks.forEach(k => cnt[k.t.idx] = (cnt[k.t.idx] || 0) + 1);
+  for (const k of atks) {
+    const { a, t } = k;
+    if (c === 'coward' && G.minHp < G.maxHp) { if (t.hp0 === G.minHp) mark(a, 2, '지분 꼴찌를 때렸다', ev); else if (t.hp0 === G.maxHp) mark(a, -1, '지분 1위에게 덤볐다', ev); }
+    if (c === 'gang') { if (cnt[t.idx] >= 2) mark(a, 2, '떼로 덤볐다', ev); else mark(a, -1, '혼자서 정정당당히 붙었다', ev); }
+    if (c === 'back') { if (!a.from[t.idx]) { if (G.act === 2 || G.round > 1) mark(a, 2, '자기를 때린 적 없는 사람을 쳤다', ev); } else if (nemesis(a) === t.idx) mark(a, -1, '원수에게 정당하게 되갚았다', ev); }
+  }
+  for (const x of atks) for (const y of atks) {
+    if (x.a.idx < y.a.idx && x.t === y.a && y.t === x.a) {
+      if (c === 'flatter') { mark(x.a, -1, '맞고소로 정면 승부했다', ev); mark(y.a, -1, '맞고소로 정면 승부했다', ev); }
+      if (x.dmg !== y.dmg) { const w = x.dmg > y.dmg ? x : y, l = w === x ? y : x; w.dmg *= 2; l.dmg = 0; ev(`맞고소! ${w.a.n}의 승리, 2배로 적중.`, 'big'); }
+    }
+  }
+  for (const k of atks) if (k.a.hp > 0) { if (k.t.hp <= 0) ev(`${k.a.n}의 고소장은 허공을 갈랐다.`); else hit(k.a, k.t, k.dmg, ev); }
+}
+function mourners(ev) {
+  for (const m of G.players.filter(p => p.mourner)) {
+    const ts = alive(); if (!ts.length) return;
+    const d = d6();
+    if (G.act === 1 && d === 6) { m.mourner = false; m.hp = 10; ev(`${m.n}, 주사위 6! 호적에 복귀했다 (지분 10).`, 'big'); continue; }
+    const t = ts[R(ts.length)]; const a = Math.min(d, Math.max(0, t.hp - 1));
+    if (a) { t.hp -= a; ev(`누군가의 익명 제보. ${t.n} −${a}.`); }
+  }
+}
+function eliminations(ev) {
+  for (const p of act()) if (p.hp <= 0) {
+    if (G.act === 1 && !p.comeback) { p.comeback = true; p.hp = 20; ev(`${p.n}, 호적에서 파였다… 그런데 점 하나 찍고 돌아왔다! (지분 20, 공격 +3)`, 'big'); }
+    else { p.mourner = true; p.hp = 0; ev(`${p.n}, 호적에서 파였습니다.`, 'big'); }
+  }
+}
+function computeVerdict() {
+  const ps = G.players.filter(p => !p.mourner && p.hp > 0);
+  const L = G.players.map(p => ({ idx: p.idx, before: p.hp, gw: p.gw, notes: [], after: p.hp, out: !!p.mourner || p.hp <= 0 }));
+  if (!ps.length) return { lines: L, heir: -1 };
+  const mx = Math.max(...ps.map(p => p.gw)), mn = Math.min(...ps.map(p => p.gw));
+  if (mx > mn) {
+    ps.filter(p => p.gw === mx && mx > 0).forEach(p => { const c = Math.floor(p.hp / 2); p.hp -= c; L[p.idx].notes.push(`괘씸 1위. "네 이놈!" 지분 절반 몰수 (−${c})`); });
+    ps.filter(p => p.gw > 0 && p.gw < mx).forEach(p => { const c = Math.min(p.hp, p.gw * 5); p.hp -= c; L[p.idx].notes.push(`괘씸 ${p.gw}점 × 5 (−${c})`); });
+  }
+  const fair = ps.filter(p => p.gw === mn), share = Math.floor(G.vault / 3 / fair.length);
+  fair.forEach(p => { p.hp += share; L[p.idx].notes.push(`페어플레이 1위. 금고의 3분의 1 (+${share})`); });
+  G.vault -= share * fair.length;
+  ps.forEach(p => { L[p.idx].after = p.hp; if (!L[p.idx].notes.length) L[p.idx].notes.push('흠잡을 데 없음'); });
+  const heir = [...ps].sort((a, b) => b.hp - a.hp || a.gw - b.gw)[0].idx;
+  return { lines: L, heir };
+}
+function stepRound() {
+  const out = []; const ev = (t, k) => out.push({ t, k: k || '' });
+  const al = alive(); G.players.forEach(p => p.hp0 = p.mourner ? 0 : p.hp);
+  G.minHp = Math.min(...al.map(p => p.hp)); G.maxHp = Math.max(...al.map(p => p.hp));
+  G.players.forEach(p => p.exposing = null);
+  exposures(ev);
+  applyItems(ev); doRolls(ev);
+  for (const p of act()) if (p.roll && p.hp > 0 && p.pick.action === 'lob') {
+    const g = fromVault(p, sum(p.roll.dice)); ev(g ? `${p.n}, 내 지분 채우기. 금고에서 +${g}.` : `${p.n}, 지분을 채우려 했지만 금고가 비었다.`);
+    if (G.crit.id === 'flatter') mark(p, 2, '제 지분만 채웠다', ev);
+  }
+  for (const p of act()) if (p.roll && p.hp > 0 && p.exposing != null) {
+    const t = G.players[p.exposing], a = Math.min(sum(p.roll.dice), t.hp);
+    if (a > 0) { t.hp -= a; G.vault += a; t.from[p.idx] = (t.from[p.idx] || 0) + a; ev(`폭로의 여파. ${t.n} 지분 ${a} 증발 (전부 금고로).`, a >= 20 ? 'big' : ''); }
+  }
+  familyAttacks(ev); mourners(ev); eliminations(ev);
+  const fee = Math.min(5, G.vault); G.vault -= fee; if (fee) ev(`변호사가 수임료로 ${fee}만큼 챙겼다.`);
+  for (const p of G.players) p.flags = {};
+  if (G.act === 2) { G.over = true; G.verdict = computeVerdict(); }
+  else { G.round++; if (G.round > ACT1_ROUNDS) G.act = 1.5; else G.gold = d6(); }
+  return out;
+}
+function startFinal() { G.act = 2; G.gold = d6(); }
+
+/* ================= 화면 ================= */
+if (typeof document !== 'undefined') (function () {
+  const $ = id => document.getElementById(id);
+  const U = { phase: '', target: null, action: null, item: null, count: 0, tick: null, auto: null };
+  const SEAT = ['#D4AF5A', '#9CC7E8', '#E8B9D0', '#A9D6A0', '#E3A27A'];
+  const BOTN = ['감자', '왕만두', '순대', '팥빙수', '떡볶이', '쫄면', '호떡', '어묵'];
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const die = (n, cls) => `<span class="die ${cls || ''}" role="img" aria-label="주사위 ${n}">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i class="${(PIPS[n] || []).includes(i) ? 'on' : ''}"></i>`).join('')}</span>`;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const me = () => G.players[0];
+  let L = null; /* 대기실 상태 */
+
+  function opening() {
+    $('battle').hidden = true; $('chat').hidden = true; $('overlay').hidden = true; $('screen').hidden = false; $('app').classList.remove('final');
+    $('screen').innerHTML = `<div style="min-height:100%;display:flex;align-items:center;gap:48px;padding:40px 56px">
+<div style="width:260px;flex-shrink:0;display:flex;flex-direction:column;gap:18px">
+<div style="font-size:13px;color:var(--mute);letter-spacing:3px">제1화</div>
+<h1 class="serif" style="margin:0;font-size:48px;line-height:1.25;color:var(--gold)">회장님의<br>유언장</h1>
+<div style="font-size:15px;line-height:1.7;color:var(--mute)">장례식장 VIP실, 밤 11시.<br>가족이 모두 모이자 변호사가 봉투를 뜯는다.</div></div>
+<div class="serif" style="flex:1;min-width:0;background:#EDE6D6;color:#2A2219;border-radius:4px;padding:44px 52px;display:flex;flex-direction:column;gap:22px;transform:rotate(-1deg);box-shadow:0 24px 60px rgba(0,0,0,.6);font-weight:700">
+<div style="text-align:center;font-weight:800;font-size:36px;letter-spacing:24px;padding-left:24px">유언장</div>
+<div style="height:2px;background:#2A2219"></div>
+<p style="margin:0;font-size:21px;line-height:1.9">내 자식들은 평생 공평을 모르고 살았다.<br>그러니 내 지분은 하늘이 정하게 하라.</p>
+<p style="margin:0;font-weight:800;font-size:28px;line-height:1.6;color:#9E1F17">주사위를 굴려, 나온 눈대로<br>공평하게 나눠 가져라.</p>
+<p style="margin:0;font-size:21px;line-height:1.9">집행은 변 변호사에게 맡긴다.</p>
+<div style="display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:8px"><span style="font-weight:800;font-size:22px">회장</span><span style="width:58px;height:58px;border:3px solid #9E1F17;border-radius:50%;color:#9E1F17;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;transform:rotate(8deg)">印</span></div></div>
+<div style="width:270px;flex-shrink:0;display:flex;flex-direction:column;gap:18px">
+<div style="background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px"><div style="font-size:12px;color:var(--mute);letter-spacing:2px;margin-bottom:8px">유언 집행인 · 변 변호사</div><div class="serif" style="font-size:17px;line-height:1.6;font-weight:700">"참고로, 유언장에는 아직 읽지 않은 조항이 남아 있습니다."</div></div>
+<div style="display:flex;align-items:center;gap:12px"><span style="transform:rotate(-8deg)">${die(6, 'gold')}</span><span style="transform:rotate(10deg)">${die(1)}</span><span style="font-size:13px;color:var(--mute);line-height:1.5">변호사가 탁자에<br>주사위를 내려놓는다</span></div>
+<button class="cta" id="go">주사위를 집어 든다</button>
+<div style="font-size:12px;color:var(--mute)">다음: 게임 방법 → 닉네임과 역할 정하기</div></div></div>`;
+    $('go').onclick = tutorial;
+  }
+  function tutorial() {
+    $('battle').hidden = true; $('chat').hidden = true; $('overlay').hidden = true; $('screen').hidden = false; $('app').classList.remove('final');
+    $('screen').innerHTML = `<div class="wrap">
+<div style="font-size:13px;color:var(--mute);letter-spacing:3px">막장 드라마 다이스 배틀</div>
+<h1 class="serif" style="margin:6px 0 12px;font-size:42px;color:var(--gold)">회장님의 유언장</h1>
+<div class="serif" style="background:#EDE6D6;color:#2A2219;border-radius:4px;padding:16px 24px;font-size:19px;line-height:1.7;margin-bottom:16px">"내 자식들은 평생 공평을 모르고 살았다. 그러니 내 지분은 하늘이 정하게 하라. <span style="color:#9E1F17">주사위를 굴려, 나온 눈대로 공평하게 나눠 가져라.</span> 집행은 변 변호사에게 맡긴다."</div>
+<div class="tut">
+<div class="box"><h3>목표</h3>지분이 곧 체력입니다. 남의 지분을 뺏고 내 지분을 지키세요. 지분은 최대 150입니다.<br><b>${ACT1_ROUNDS}라운드</b>가 끝나면 변호사가 유언장의 <b>마지막 조항</b>을 개봉합니다.</div>
+<div class="box"><h3>한 라운드 (전원 동시)</h3><ol><li>상대 카드를 눌러 <b>대상</b>을 고릅니다.</li><li><b>행동</b>: 공격, 내 지분 채우기, 비밀 폭로 중 하나를 누릅니다.</li><li><b>주사위</b>: 빛나는 주사위 칸을 <b>꾹 눌렀다 떼면</b> 굴러갑니다.</li></ol>10초 안에 안 고르면 자동으로 공격합니다.</div>
+<div class="box"><h3>세 가지 행동 (모두 주사위를 굴림)</h3><ul><li><b style="color:#F4A79F">공격</b>: 굴린 값만큼 상대 지분을 깎습니다. 절반은 내가 갖고 절반은 금고로.</li><li><b style="color:var(--gold)">내 지분 채우기 (수비)</b>: 주사위 합만큼 금고에서 내 지분으로 가져옵니다.</li><li><b style="color:#B79AE8">비밀 폭로</b>: 상대의 비밀을 터뜨립니다. 오른쪽 아래 칸 참고.</li></ul></div>
+<div class="box"><h3>변호사와 금고</h3><ul><li><b>조항 주사위</b>(금색)와 같은 눈이 내 주사위에 있으면 금고에서 눈 × 3.</li><li>변호사는 라운드마다 수임료 5를 떼어 갑니다.</li></ul></div>
+<div class="box"><h3>비밀 폭로 (한 판에 딱 한 번)</h3>모두 <b>비밀 하나</b>를 숨긴 채 시작합니다.<ul><li>폭로당한 사람은 <b>그 라운드에 아무것도 못 합니다.</b> 고른 행동이 통째로 무효가 됩니다.</li><li>폭로한 사람의 주사위 합만큼 상대 지분도 깎입니다(전부 금고로).</li><li>누구나 <b>한 판에 한 번</b>만 쓸 수 있고, 이미 폭로된 사람에게는 못 씁니다.</li></ul></div>
+<div class="box"><h3>그 밖의 규칙</h3><ul><li><b>맞고소</b>: 서로 공격하면 높은 쪽만 2배.</li><li><b>원수</b>(나를 가장 많이 때린 사람)나 <b>같은 역할</b>을 치면 +5.</li><li>처음 굴린 눈의 합이 <b>7</b>이면 아이템 1개(김치, 출생의 비밀, 유전자 검사서).</li><li>지분이 0이 되면 <b>점 찍고 한 번 복귀</b>(지분 20). 또 0이 되면 호적에서 파입니다.</li></ul></div>
+</div>
+<div style="display:flex;align-items:center;gap:18px;margin-top:18px"><button class="cta" id="go2">이해했어요 · 닉네임 정하러 가기</button><span style="font-size:13px;color:var(--mute)">역할마다 주사위 개수와 눈금 해석이 다릅니다. 한 판 약 3분.</span></div></div>`;
+    $('go2').onclick = lobby;
+  }
+
+  /* ---------- 대기실: 시간제한 없음, 채팅 가능 ---------- */
+  function lobby() {
+    const names = [...BOTN].sort(() => Math.random() - .5).slice(0, 4);
+    L = { ch: null, bots: names.map(n => ({ nick: n, ch: null })), timers: [] };
+    $('chat').hidden = false; $('chatlog').innerHTML = ''; setQuick(['빨리 골라라', '나 장남 할래', '다들 준비됐어?']);
+    $('screen').innerHTML = `<div class="wrap" style="padding:24px 28px">
+<div style="font-size:13px;color:var(--mute);letter-spacing:3px">대기실 · 시간제한 없음</div>
+<h1 class="serif" style="margin:4px 0 14px;font-size:28px">닉네임과 역할을 정하세요</h1>
+<div style="display:flex;gap:14px;align-items:flex-end;margin-bottom:14px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)">닉네임 (2~8자)<input id="nick" maxlength="8" autocomplete="off" placeholder="예: 감자튀김" style="width:220px;height:48px;background:var(--panel);border:1px solid #5A4C3D;border-radius:6px;padding:0 12px;color:var(--text);font-size:16px"></label>
+<button class="cta" id="ready" style="height:48px;font-size:16px" disabled>준비 완료 · 게임 시작</button>
+<button class="mini" id="how2" style="height:48px;font-size:14px">게임 방법</button><span id="lhint" style="font-size:13px;color:var(--pink);padding-bottom:14px"></span>
+</div>
+<div id="plist" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
+<div class="pick">${CH.map(c => `<button class="pcard" data-ch="${c.id}"><span class="av">${c.ini}</span><span><span class="serif" style="font-size:18px;display:block">${c.name}</span><span style="font-size:12px;color:var(--gold);display:block;margin:2px 0">지분 ${c.hp} · 주사위 ${c.dice}개</span><span style="font-size:12px;line-height:1.5;display:block">${c.rule}</span></span></button>`).join('')}</div>
+<div style="font-size:13px;color:var(--mute);margin-top:10px">역할은 닉네임과 별개이고, 다른 사람과 같은 역할을 골라도 됩니다.</div></div>`;
+    const plist = () => {
+      const nick = $('nick').value.trim();
+      $('plist').innerHTML = [{ nick: nick || '(나)', ch: L.ch, me: 1 }, ...L.bots].map((p, i) => `<span style="border:1px solid ${SEAT[i]};border-radius:18px;padding:5px 12px;font-size:13px"><b style="color:${SEAT[i]}">${esc(p.nick)}</b> · ${p.ch ? CH.find(c => c.id === p.ch).name : '고르는 중…'}</span>`).join('');
+      const bad = nick.length < 2 ? '닉네임을 2자 이상 입력하세요.' : L.bots.some(b => b.nick === nick) ? '이미 있는 닉네임입니다.' : !L.ch ? '역할 카드를 하나 고르세요.' : '';
+      $('lhint').textContent = bad; $('ready').disabled = !!bad;
+    };
+    $('nick').oninput = plist; $('how2').onclick = () => { L.timers.forEach(t => { clearTimeout(t); clearInterval(t); }); tutorial(); };
+    $('screen').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { L.ch = b.dataset.ch; $('screen').querySelectorAll('.pcard').forEach(x => x.classList.toggle('on', x === b)); plist(); });
+    sysMsg('대기실에 입장했습니다. 여기서 나눈 대화는 게임 중에도 이어집니다.');
+    L.bots.forEach((b, i) => {
+      L.timers.push(setTimeout(() => { b.ch = CH[R(CH.length)].id; say(i + 1, b.nick, `나 ${CH.find(c => c.id === b.ch).name} 할게`); plist(); }, 1500 + i * 1800 + R(1500)));
+    });
+    const nag = ['빨리 골라라', '아직도 고르는 중?', '닉네임이 뭐가 그렇게 어렵냐', '시작하자 좀', '변호사님 기다리신다'];
+    L.timers.push(setInterval(() => { if (!$('ready').disabled) return; const b = L.bots[R(4)]; say(L.bots.indexOf(b) + 1, b.nick, nag[R(nag.length)]); }, 7000));
+    $('ready').onclick = () => {
+      L.timers.forEach(t => { clearTimeout(t); clearInterval(t); });
+      L.bots.forEach(b => { if (!b.ch) b.ch = CH[R(CH.length)].id; });
+      start([{ nick: $('nick').value.trim(), ch: L.ch }, ...L.bots]);
+    };
+    plist();
+  }
+  function start(list) {
+    newGame(list);
+    $('screen').hidden = true; $('battle').hidden = false; U.target = null;
+    setQuick(['뚜둥', '동맹하자', '호적 파!']);
+    sysMsg(`${me().n} · ${me().ch.name}(으)로 입장. 내 비밀: "${me().secret}"`);
+    sysMsg('변호사: "그럼, 유언대로 주사위를 굴리시지요."', 'big');
+    beginRound();
+  }
+
+  /* ---------- 채팅 ---------- */
+  function addMsg(html, cls) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; $('chatlog').appendChild(d); $('chatlog').scrollTop = 1e6; return d; }
+  function sysMsg(t, k) { const d = addMsg('', 'sys ' + (k || '')); d.textContent = t; }
+  function say(seat, name, text) { const mine = seat === 0; const d = addMsg(mine ? '<span></span>' : '<b></b><span></span>', 'msg' + (mine ? ' me' : '')); if (!mine) { const b = d.querySelector('b'); b.textContent = name; b.style.color = SEAT[seat]; } d.querySelector('span').textContent = text; }
+  const LINES = {
+    hurt: ['누가 날 때렸어', '이 집안 진짜 무섭다', '두고 봐', '변호사님 이거 불법 아니에요?'],
+    idle: ['다들 살살 합시다', '금고는 제 겁니다', '저는 누구 편도 아닙니다', '가족끼리 왜 이래'],
+    reply: ['그 말 기억해 둔다', '동맹은 무슨', 'ㅋㅋ', '너부터 호적 파일 듯', '지금 그럴 때야?', '알았어 알았어'],
+    boss: ['아버지 살아 계셨어요??', '저는 한 대도 안 때렸어요', '아빠 그게 아니고요', '이제부터 착하게 살게요']
+  };
+  function botSay(kind) {
+    const list = G ? G.players.filter(p => p.bot && !p.mourner).map(p => [p.idx, p.n]) : (L ? L.bots.map((b, i) => [i + 1, b.nick]) : []);
+    if (!list.length) return; const p = list[R(list.length)]; const l = LINES[kind]; say(p[0], p[1], l[R(l.length)]);
+  }
+  function mySay(v) { say(0, '', v); setTimeout(() => botSay('reply'), 700); }
+  $('chatform').onsubmit = e => { e.preventDefault(); const v = $('chatin').value.trim(); if (!v) return; $('chatin').value = ''; mySay(v); };
+  function setQuick(a) { $('quick').innerHTML = a.map(t => `<button class="item" style="flex:1;border-color:var(--line);font-weight:400" data-q="${t}">${t}</button>`).join(''); $('quick').querySelectorAll('[data-q]').forEach(b => b.onclick = () => mySay(b.dataset.q)); }
+
+  /* ---------- 전투 화면 ---------- */
+  const critCard = (dbl) => { const c = G.crit, k = dbl ? 2 : 1; return `<div class="crit"><div style="font-size:12px;color:var(--pink);letter-spacing:2px">이번 판 회장님의 기준</div><div class="serif" style="font-size:22px;margin:2px 0 6px">"${c.title}"</div><div><b style="color:var(--pink)">괘씸 +${2 * k}</b> · ${c.bad}</div><div><b style="color:var(--blue)">기특 −${1 * k}</b> · ${c.good}</div><div><b style="color:var(--pink)">괘씸 +${3 * k}</b> · 남의 비밀을 폭로 (어느 판이든 항상)</div><div style="color:var(--gold);margin-top:4px">한 줄 요약: ${c.tip}</div></div>`; };
+  function render() {
+    const fin = G.act === 2, m = me();
+    $('app').classList.toggle('final', fin);
+    $('top').innerHTML = `<div style="display:flex;align-items:baseline;gap:12px"><span class="serif" style="font-size:21px;color:${fin ? '#F0685C' : 'var(--gold)'}">${fin ? '마지막 한 판 · 회장님이 지켜본다' : '1막 · 상속 전쟁'}</span><span style="font-size:14px;color:var(--mute)">${fin ? '이번 판 괘씸·기특 2배' : 'ROUND ' + Math.min(G.round, ACT1_ROUNDS) + ' / ' + ACT1_ROUNDS}</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;color:var(--mute)">${U.phase === 'select' ? '선택 마감까지' : U.phase === 'roll' ? '자동 굴림까지' : '판정 중'}</span><span class="serif" id="timer" style="font-size:28px;width:40px;text-align:center">${U.phase === 'reveal' ? '–' : U.count}</span></div>
+<div style="font-size:13px;color:var(--mute)">금고 <b style="color:var(--gold);font-size:18px">${G.vault}</b></div>`;
+    const canPick = (U.phase === 'select' || U.phase === 'roll') && !m.mourner;
+    const cards = G.players.slice(1).map(p => {
+      const nem = nemesis(m) === p.idx && !p.mourner, twin = p.ch.id === m.ch.id && !p.mourner;
+      const st = p.mourner ? '호적에서 파임 · 익명 제보 중' : [p.revealed ? '비밀 폭로됨: ' + p.secret : '비밀 숨기는 중', p.comeback ? '점 찍고 복귀' : '', nem ? '원수 +5' : '', twin ? '같은 역할 +5' : ''].filter(Boolean).join(' · ');
+      const lr = p.last;
+      const rollbox = p.mourner ? '' : lr ? `<span class="rollbox ${U.phase === 'reveal' ? '' : 'old'}"><span style="font-size:12px;color:var(--mute)">${U.phase === 'reveal' ? '이번 굴림' : '지난 굴림'}</span><span style="display:flex;gap:4px;flex-wrap:wrap">${lr.dice.map(n => die(n, 'md')).join('') || '<span style="font-size:13px;color:var(--mute)">주사위 없음</span>'}</span><span style="font-size:13px;font-weight:700;color:${lr.color}">${lr.txt}</span></span>` : '<span class="rollbox old"><span style="font-size:12px;color:var(--mute)">아직 굴리지 않음</span></span>';
+      return `<button class="card ${U.target === p.idx ? 'sel' : ''}" data-t="${p.idx}" ${canPick && !p.mourner && p.hp > 0 ? '' : 'disabled'} style="opacity:${p.mourner ? .5 : 1}">
+<span style="display:flex;align-items:center;gap:10px"><span class="av" style="border-color:${SEAT[p.idx]}">${p.ch.ini}</span><span style="min-width:0"><span style="font-size:15px;font-weight:700;display:block;color:${SEAT[p.idx]}">${esc(p.n)}</span><span style="font-size:12px;color:var(--mute)">${p.ch.name} · 주사위 ${Math.max(1, p.ch.dice + p.bonusDice - p.diceLost)}개</span></span></span>
+<span style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--mute)">지분</span><b>${p.hp}</b></span>
+<span class="bar"><i style="width:${Math.min(100, p.hp / CAP * 100)}%;background:${p.hp < 30 ? 'var(--red)' : 'var(--text)'}"></i></span>
+<span style="font-size:12px;color:${p.revealed || nem ? 'var(--pink)' : 'var(--mute)'};line-height:1.4">${st}</span>
+${rollbox}</button>`;
+    }).join('');
+    const board = () => [...G.players].sort((a, b) => b.gw - a.gw).map(p => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;opacity:${p.mourner ? .5 : 1}"><span style="color:${SEAT[p.idx]};font-weight:700">${esc(p.n)}${p.idx === 0 ? ' (나)' : ''}</span><b style="color:${p.gw > 0 ? 'var(--pink)' : 'var(--blue)'}">${p.gw > 0 ? '+' : ''}${p.gw}</b></div>`).join('');
+    const center = fin
+      ? `<div style="display:flex;gap:18px;align-items:stretch"><div style="flex:1;min-width:0">${critCard(true)}</div><div style="width:230px;flex-shrink:0;display:flex;flex-direction:column;gap:6px"><div style="font-size:12px;color:var(--mute);letter-spacing:2px">괘씸 점수 · 실시간</div>${board()}<div style="font-size:12px;color:var(--mute);margin-top:auto;line-height:1.5">낮을수록 페어플레이.<br>1위는 지분 절반 몰수.</div></div></div>
+<div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)">${die(G.gold, 'gold sm')} 조항 주사위 ${G.gold} · 같은 눈이 나오면 금고에서 +${G.gold * 3} · 판결: 괘씸 1점당 −5, 최저점은 금고의 3분의 1</div>`
+      : `<div style="display:flex;align-items:center;gap:24px"><div style="width:180px;flex-shrink:0"><div style="font-size:12px;color:var(--mute);letter-spacing:2px">유언 집행인</div><div class="serif" style="font-size:24px">변 변호사</div><div style="font-size:13px;color:var(--mute);line-height:1.5">${G.round >= ACT1_ROUNDS ? '"이번 라운드가 끝나면 마지막 조항을 개봉하지요."' : '"유언장에는 아직 읽지 않은 조항이 남아 있습니다."'}</div></div>
+<div style="text-align:center">${die(G.gold, 'gold big')}<div style="font-size:12px;color:var(--gold);font-weight:700;margin-top:6px">조항 주사위</div></div>
+<div style="flex:1"><div class="serif" style="font-size:20px;line-height:1.4">이번 조항 · 주사위 ${G.gold}이(가) 나온 자,<br>금고에서 +${G.gold * 3}</div><div style="font-size:14px;margin-top:8px;color:var(--mute)">금고 잔액 <b style="color:var(--gold);font-size:22px">${G.vault}</b> · 수임료 <b style="color:var(--pink)">−5</b> / 라운드</div></div></div>`;
+    $('stage').innerHTML = `<div class="cards">${cards}</div><div class="center">${center}<div id="banner">${U.banner || ''}</div></div>`;
+    const tname = U.target != null ? esc(G.players[U.target].n) : '미정';
+    const myDice = m.roll && U.phase === 'reveal' ? m.roll.dice.map(n => die(n)).join('') : Array(Math.max(1, m.ch.dice + m.bonusDice - m.diceLost)).fill(0).map(() => die(6)).join('');
+    const trayText = m.mourner ? '호적에서 파였습니다. 익명 제보는 자동으로 들어갑니다.' : U.phase === 'roll' ? '<b>여기를 꾹 눌렀다 떼세요</b>' : U.phase === 'reveal' ? (m.roll ? `결과 <b style="color:var(--gold);font-size:20px">${m.roll.dmg}</b> ${m.roll.note || ''}` : '비밀이 폭로돼 이번 턴은 무효가 됐다') : '① 에서 행동을 먼저 고르세요';
+    const s1 = U.phase === 'select' && !m.mourner, s2 = U.phase === 'roll' || U.phase === 'reveal';
+    const dis = (U.phase === 'select' || U.phase === 'roll') && !m.mourner ? '' : 'disabled';
+    const cls = a => U.action ? (U.action === a ? 'on' : 'off') : '';
+    const canExp = !m.expUsed && alive().some(p => p.bot && !p.revealed);
+    $('bottom').innerHTML = `<div style="width:210px;flex-shrink:0;display:flex;flex-direction:column;gap:5px"><div style="display:flex;align-items:center;gap:10px"><span class="av" style="width:48px;height:48px;font-size:21px;background:var(--gold);color:#15110E;border-color:var(--gold)">${m.ch.ini}</span><div style="min-width:0"><div style="font-size:16px;font-weight:700;color:var(--gold)">${esc(m.n)} <span style="font-size:12px;color:var(--mute)">${m.ch.name}${m.comeback ? ' · 점 찍음' : ''}</span></div><div style="font-size:12px;color:var(--mute)">지분 <b style="color:var(--text);font-size:15px">${m.hp}</b> / ${CAP}${fin ? ` · 괘씸 <b style="color:var(--pink)">${m.gw}</b>` : ''}</div></div></div>
+<div class="bar" style="height:8px"><i style="width:${m.hp / CAP * 100}%;background:var(--gold)"></i></div><div style="font-size:12px;color:var(--mute);line-height:1.4">${m.ch.rule}</div><div style="font-size:12px;color:${m.revealed ? 'var(--pink)' : 'var(--mute)'}">내 비밀${m.revealed ? '(폭로됨)' : ''}: ${m.secret}</div></div>
+<div class="step ${s1 ? 'now' : ''}" style="flex:1.5;${U.phase === 'roll' ? 'opacity:.85' : ''}"><div class="slabel"><span class="n">① 행동 고르기</span>대상 <b style="color:var(--gold)">${tname}</b>${s1 ? ' · 위 카드를 눌러 바꿀 수 있어요' : ''}</div>
+<div style="display:flex;gap:8px"><button class="act atk ${cls('atk')}" data-a="atk" ${dis}>공격<small>상대 지분을 뺏는다</small></button><button class="act lob ${cls('lob')}" data-a="lob" ${dis}>내 지분 채우기<small>수비 · 금고에서 가져온다</small></button><button class="act exp ${cls('exp')}" data-a="exp" ${dis} ${canExp ? '' : 'disabled'}>비밀 폭로<small>${m.expUsed ? '이미 사용함' : canExp ? '상대의 이번 턴 무효 · 1회' : '폭로할 사람이 없음'}</small></button></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:12px;color:var(--mute)">아이템</span>${m.items.map(k => `<button class="mini ${U.item === k ? 'on' : ''}" data-item="${k}" ${dis} title="${ITEMS[k].desc}">${ITEMS[k].name} · ${ITEMS[k].desc}</button>`).join('') || '<span style="font-size:12px;color:var(--mute)">없음 (처음 굴린 합이 7이면 획득)</span>'}</div></div>
+<div class="step ${s2 ? 'now' : ''}" style="flex:1"><div class="slabel"><span class="n">② 주사위 던지기</span>${U.phase === 'roll' ? '<b style="color:var(--gold)">지금 던지세요!</b>' : U.phase === 'reveal' ? '결과' : '행동을 고르면 열립니다'}</div>
+<button class="tray ${U.phase === 'roll' ? 'live' : ''}" id="tray" ${U.phase === 'roll' && !m.mourner ? '' : 'disabled'} style="opacity:1">${myDice}<span>${trayText}</span></button></div>`;
+    $('stage').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const t = +b.dataset.t; if (U.action === 'exp' && G.players[t].revealed) { U.banner = '이미 폭로된 사람에게는 비밀 폭로를 쓸 수 없습니다.'; render(); return; } U.target = t; U.banner = ''; if (U.phase === 'roll') me().pick.target = U.target; render(); });
+    $('bottom').querySelectorAll('[data-item]').forEach(b => b.onclick = () => { U.item = U.item === b.dataset.item ? null : b.dataset.item; if (U.phase === 'roll') me().pick.item = U.item; render(); });
+    $('bottom').querySelectorAll('[data-a]').forEach(b => b.onclick = () => choose(b.dataset.a));
+    const tray = $('tray');
+    tray.onpointerdown = () => { if (U.phase === 'roll') tray.classList.add('shake'); };
+    tray.onclick = () => { if (U.phase === 'roll') doRoll(); };
+  }
+  function countdown(n, done) {
+    clearInterval(U.tick); U.count = n;
+    U.tick = setInterval(() => { U.count--; const t = $('timer'); if (t) t.textContent = U.count; if (U.count <= 0) { clearInterval(U.tick); done(); } }, 1000);
+  }
+  function beginRound() {
+    const m = me();
+    U.phase = 'select'; U.action = null; U.item = null; U.banner = '';
+    if (U.target != null && (G.players[U.target].mourner || G.players[U.target].hp <= 0)) U.target = null;
+    if (m.mourner) { U.phase = 'reveal'; U.banner = '관전 중'; render(); setTimeout(doRoll, 900); return; }
+    countdown(G.act === 2 ? 20 : 10, () => choose('atk'));
+    render();
+  }
+  function choose(a) {
+    if (U.phase !== 'select' && U.phase !== 'roll') return;
+    const m = me();
+    if (a === 'atk' && U.target == null) { const o = alive().filter(p => p.bot); if (o.length) U.target = o[R(o.length)].idx; else a = 'lob'; }
+    if (a === 'exp') { const ok = alive().filter(p => p.bot && !p.revealed); if (m.expUsed || !ok.length) return; if (U.target == null || G.players[U.target].revealed) U.target = ok[R(ok.length)].idx; }
+    U.action = a; m.pick = { action: a, target: U.target, item: U.item };
+    if (U.phase === 'select') { U.phase = 'roll'; countdown(6, doRoll); }
+    render();
+  }
+  function doRoll() {
+    clearInterval(U.tick);
+    const m = me();
+    if (m.mourner) m.pick = {};
+    G.players.filter(p => p.bot && !p.mourner).forEach(botPick);
+    const picks = G.players.map(p => Object.assign({}, p.pick)), was = G.players.map(p => !p.mourner && p.hp > 0);
+    const evs = stepRound();
+    G.players.forEach((p, i) => {
+      if (!was[i]) return;
+      const k = picks[i], r = p.roll, t = typeof k.target === 'number' ? G.players[k.target] : null;
+      p.last = !r ? { dice: [], txt: '폭로당해 참여 불가', color: 'var(--mute)' }
+        : k.action === 'lob' ? { dice: r.dice, txt: '지분 채우기 · 합 ' + sum(r.dice), color: 'var(--gold)' }
+        : k.action === 'exp' ? { dice: r.dice, txt: `비밀 폭로 → ${t ? esc(t.n) : '?'} · ${sum(r.dice)}`, color: '#B79AE8' }
+        : { dice: r.dice, txt: `공격 → ${t ? esc(t.n) : '?'} · ${r.dmg}${r.note ? ' ' + r.note : ''}`, color: 'var(--pink)' };
+    });
+    U.phase = 'reveal'; U.banner = ''; render();
+    const gap = evs.length > 9 ? 420 : 620; let i = 0;
+    const step = () => {
+      if (i < evs.length) { const e = evs[i++]; sysMsg(e.t, e.k); const b = $('banner'); if (b) { b.textContent = e.t; b.style.color = e.k === 'good' ? 'var(--blue)' : e.k ? 'var(--pink)' : 'var(--gold)'; } setTimeout(step, gap); return; }
+      if (R(100) < 60) botSay(G.act === 2 ? 'boss' : (R(2) ? 'hurt' : 'idle'));
+      setTimeout(() => after(evs), 700);
+    };
+    step();
+  }
+  function overlay(html) { const o = $('overlay'); o.hidden = false; o.innerHTML = html; o.scrollTop = 0; return o; }
+  function after(evs) {
+    render();
+    if (G.over) return result();
+    if (G.act === 1.5) return twist();
+    const big = evs.filter(e => e.k).slice(0, 3); const lines = (big.length ? big : evs.slice(0, 2)).map(e => `<div>${esc(e.t)}</div>`).join('');
+    const weak = alive().filter(p => p.bot).sort((a, b) => a.hp - b.hp)[0];
+    const o = overlay(`<div style="font-size:13px;color:var(--mute);letter-spacing:5px">지난 줄거리</div><div class="serif" style="font-size:19px;line-height:1.7;max-width:720px">${lines}</div><div style="border:1px solid #7A2A22;background:#2A1512;border-radius:8px;padding:12px 22px"><div style="font-size:12px;color:var(--pink);letter-spacing:3px">예고편</div><div class="serif" style="font-size:20px">"다음 이 시간에… ${weak ? esc(weak.n) + '의 지분이 사라진다' : '아무도 믿을 수 없다'}."</div></div><button class="cta" id="skip" style="height:44px;font-size:15px">다음 라운드</button>`);
+    const next = () => { if (o.hidden) return; clearTimeout(U.auto); o.hidden = true; beginRound(); };
+    $('skip').onclick = next; U.auto = setTimeout(next, 2400);
+  }
+  function twist() {
+    const steps = ['변호사: "그럼, 유언장의 마지막 조항을 개봉하겠습니다."', '…그때, 문이 열렸다.', '회장님: "내가 죽은 줄 알았느냐."', '회장님: "너희가 어떻게 싸우는지, 처음부터 전부 지켜봤다."'];
+    const o = overlay('<div class="serif" id="tw" style="font-size:28px;line-height:1.6;min-height:60px"></div>');
+    let i = 0;
+    const next = () => {
+      if (i < steps.length) { $('tw').textContent = steps[i]; $('tw').style.color = i >= 2 ? '#F0685C' : 'var(--text)'; i++; setTimeout(next, 1400); return; }
+      $('app').classList.add('final');
+      const rank = [...G.players].sort((a, b) => b.gw - a.gw);
+      o.innerHTML = `<div class="serif" style="font-size:28px;color:#F0685C">회장님의 심사 기준 공개</div>
+<div style="max-width:760px;width:100%">${critCard(false)}</div>
+<div style="font-size:14px;color:var(--mute)">지난 ${ACT1_ROUNDS}라운드 동안 몰래 매겨진 점수입니다. 낮을수록 페어플레이입니다.</div>
+<table class="tbl" style="max-width:760px;width:100%"><tr><th>닉네임 · 역할</th><th>괘씸</th><th>회장님이 본 것</th></tr>${rank.map(p => `<tr><td style="color:${SEAT[p.idx]};font-weight:700;white-space:nowrap">${esc(p.n)}${p.idx === 0 ? ' (나)' : ''} <span style="color:var(--mute);font-weight:400">${p.ch.name}</span></td><td><b style="color:${p.gw > 0 ? 'var(--pink)' : 'var(--blue)'}">${p.gw > 0 ? '+' : ''}${p.gw}</b></td><td style="font-size:13px;color:var(--mute)">${p.gwLog.map(g => `${g.r} ${g.why} (${g.v > 0 ? '+' : ''}${g.v})`).join(', ') || '특별히 눈에 띈 것 없음'}</td></tr>`).join('')}</table>
+<div class="crit" style="max-width:760px;width:100%;border-color:var(--gold);background:#2A2219"><b style="color:var(--gold)">이제 마지막 한 판입니다.</b> 규칙은 같지만 이번 판의 괘씸과 기특은 <b>2배</b>이고, 점수가 실시간으로 공개됩니다.<br><b style="color:var(--gold)">끝나면 판결:</b> ① 괘씸 1위는 지분 절반 몰수 ② 나머지는 괘씸 1점당 지분 −5 ③ 괘씸이 가장 낮은 사람이 금고의 3분의 1을 받음 (동점이면 나눔) ④ 그 뒤 지분이 가장 많은 사람이 상속자.</div>
+<button class="cta" id="fin">마지막 한 판 시작</button>`;
+      o.scrollTop = 0;
+      sysMsg('회장님이 입장하셨습니다.', 'big'); sysMsg(`이번 판 회장님의 기준: "${G.crit.title}". 괘씸: ${G.crit.bad}. 기특: ${G.crit.good}.`, 'big'); botSay('boss');
+      $('fin').onclick = () => { o.hidden = true; startFinal(); beginRound(); };
+    };
+    next();
+  }
+  function result() {
+    const V = G.verdict, h = V.heir;
+    const title = h === 0 ? '당신이 상속자입니다' : h > 0 ? `${esc(G.players[h].n)} 님이 전부 상속했습니다` : '상속자 없음. 전 재산은 뭉치에게';
+    const rows = [...V.lines].sort((a, b) => b.after - a.after).map(l => { const p = G.players[l.idx]; return `<tr><td style="color:${SEAT[p.idx]};font-weight:700;white-space:nowrap">${esc(p.n)}${p.idx === 0 ? ' (나)' : ''} <span style="color:var(--mute);font-weight:400">${p.ch.name}</span></td><td>${l.out ? '–' : l.before}</td><td><b style="color:${l.gw > 0 ? 'var(--pink)' : 'var(--blue)'}">${l.gw > 0 ? '+' : ''}${l.gw}</b></td><td style="font-size:13px">${l.out ? '호적에서 파임' : l.notes.join('<br>')}</td><td><b style="font-size:16px;color:${l.idx === h ? 'var(--gold)' : 'var(--text)'}">${l.out ? 0 : l.after}${l.idx === h ? ' · 상속자' : ''}</b></td></tr>`; }).join('');
+    overlay(`<div style="font-size:13px;color:var(--mute);letter-spacing:5px">최종 판결</div><div class="serif" style="font-size:36px;color:var(--gold)">${title}</div>
+<div style="font-size:14px;color:var(--mute)">회장님의 기준은 "${G.crit.title}"였습니다. 다음 판에는 기준이 바뀝니다.</div>
+<table class="tbl" style="max-width:820px;width:100%"><tr><th>닉네임 · 역할</th><th>판결 전 지분</th><th>괘씸</th><th>판결</th><th>최종 지분</th></tr>${rows}</table>
+<div style="display:flex;gap:12px"><button class="cta" id="again">다시 하기</button><button class="cta" id="home" style="background:transparent;border:1px solid var(--text);color:var(--text)">처음으로</button></div>`);
+    $('again').onclick = () => { $('overlay').hidden = true; $('battle').hidden = true; $('app').classList.remove('final'); $('screen').hidden = false; G = null; lobby(); };
+    $('home').onclick = () => { G = null; opening(); };
+  }
+  opening();
+})();
+if (typeof module !== 'undefined') module.exports = { newGame, botPick, stepRound, startFinal, act, alive, CH, CRIT, get G() { return G; } };
+</script>
+</body>
+</html>
