@@ -6,13 +6,14 @@
 
 - 게임은 처음부터 끝까지 플레이할 수 있다. (대기실 → 게임 방법 → 라운드 → 결과 → 벌칙 룰렛)
 - GitHub(`rayoon-h/nvidia-ai-campus` › `games/friday-559`)에 올라가 있고, 웹 체험판 주소가 있다.
-- Render 배포 설정(`render.yaml`)까지 올렸다. **실제 배포는 계정 주인이 눌러야 한다.**
+- Render에 배포되어 있다: https://friday-559.onrender.com
 
 ## 바로 할 일 (사람이 직접)
 
 - [ ] 웹 체험판 주소가 열리는지 확인: https://rayoon-h.github.io/nvidia-ai-campus/games/friday-559/web/
-- [ ] Render 배포: render.com 로그인 → New › Blueprint → 저장소 선택 → Apply
-- [ ] Render 주소가 생기면 README의 플레이 링크를 그 주소로 교체
+- [x] Render 배포 완료: https://friday-559.onrender.com
+- [x] README의 플레이 링크를 Render 주소로 교체
+- [ ] Render 주소에서 실제 여러 명이 접속해 한 판 해 보기
 - [ ] 실제 기기 2대 이상으로 같은 와이파이 접속 시험 (방화벽 허용 포함)
 - [ ] 휴대폰 터치 조작 시험
 - [ ] 소리 듣고 볼륨·음색 조정
@@ -79,7 +80,8 @@
 - [x] GitHub `games/friday-559` 업로드, 저장소 README·데모 목록에 추가
 - [x] GitHub Pages 웹 체험판
 - [x] `render.yaml` 과 배포 안내
-- [ ] Render 실제 배포와 동작 확인
+- [x] Render 실제 배포 (타이틀 화면과 서버 연결까지 확인)
+- [ ] Render에서 여러 명 대전 확인
 
 ## 6. 다음에 하면 좋은 것
 
