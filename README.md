@@ -49,6 +49,11 @@ NVIDIA AI CAMPUS · K-디지털 트레이닝 AI코어 엔지니어 AX과정에�
 |---|---|---|
 | [폭탄 돌리기: 금요일 5시 59분](games/friday-559) · [▶ 같이 플레이](https://friday-559.onrender.com) · [혼자 체험](https://rayoon-h.github.io/nvidia-ai-campus/games/friday-559/web/) | 2~10명이 각자 기기로 접속해 업무 폭탄을 떠넘기는 360도 원형 블록깨기 배틀 | Node.js · WebSocket · Canvas · Web Audio · Render |
 
+### 🧱 OOP
+| 프로젝트 | 한 줄 소개 | 기술 |
+|---|---|---|
+| [Dice Battle](oop/dice-battle) | 전사·도적·마법사가 주사위로 싸우는 턴제 배틀 (3인 팀) | Python 클래스 상속 · 메서드 오버라이딩 · 다형성 |
+
 ## 공통 실행 방법
 
 각 폴더의 `README.md`에 실행 방법이 있습니다. OpenAI API를 쓰는 프로젝트는 환경변수 `OPENAI_API_KEY`가 필요합니다.
